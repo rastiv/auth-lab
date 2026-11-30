@@ -1,4 +1,12 @@
-import { Cookie, KeyRound, LockKeyhole, ShieldCheck, UserRound } from 'lucide-react'
+import {
+  Cookie,
+  KeyRound,
+  LockKeyhole,
+  MailCheck,
+  ScanSearch,
+  ShieldCheck,
+  UserRound,
+} from 'lucide-react'
 import type { Flow } from './FlowDiagram'
 
 /** The signed-out screens; each has a form on the right and a flow on the left. */
@@ -37,8 +45,38 @@ export const FLOWS: Record<Screen, Flow> = {
       },
     ],
   },
+  'sign-up': {
+    title: 'Creating an account',
+    subtitle: 'What happens on the server when you press Create account.',
+    steps: [
+      {
+        icon: UserRound,
+        title: 'Email and password',
+        caption: 'Sent to the server over HTTPS, encrypted on the way.',
+      },
+      {
+        icon: ShieldCheck,
+        title: 'Bot check',
+        caption: 'Cloudflare Turnstile, usually invisible, keeps bots from mass-creating accounts.',
+      },
+      {
+        icon: ScanSearch,
+        title: 'Breach check',
+        caption: 'Passwords leaked in known breaches are refused. Only 5 characters of a hash leave.',
+      },
+      {
+        icon: LockKeyhole,
+        title: 'Password hashed',
+        caption: 'Stored as a PBKDF2 hash, never as the password itself.',
+      },
+      {
+        icon: MailCheck,
+        title: 'Verification link',
+        caption: 'Proves the inbox is yours. No session until you open it.',
+      },
+    ],
+  },
   // Placeholders until these screens are redesigned.
-  'sign-up': { title: 'Creating an account', subtitle: 'Explanation coming soon.', steps: [] },
   'forgot-password': {
     title: 'Resetting a password',
     subtitle: 'Explanation coming soon.',

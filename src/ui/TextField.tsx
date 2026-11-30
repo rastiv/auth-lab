@@ -9,6 +9,10 @@ type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   error?: string
   /** Next to the label, e.g. a "Forgot password?" link. */
   labelAction?: ReactNode
+  /** Help in the error's place while there is no error, e.g. "8 more to go." */
+  hint?: string
+  /** The hint says the value is fine now (shown in green). */
+  hintOk?: boolean
 }
 
 export function TextField(props: TextFieldProps) {
@@ -52,6 +56,8 @@ function Field({
   label,
   error,
   labelAction,
+  hint,
+  hintOk,
   id,
   className,
   trailing,
@@ -60,6 +66,8 @@ function Field({
   const fallbackId = useId()
   const inputId = id ?? fallbackId
   const errorId = `${inputId}-error`
+  const hintId = `${inputId}-hint`
+  const describedBy = [error && errorId, hint && hintId].filter(Boolean).join(' ')
   // Keep the last message while it fades out, so the text doesn't vanish
   // before the animation ends.
   const [lastError, setLastError] = useState(error)
@@ -80,18 +88,32 @@ function Field({
           id={inputId}
           className={inputClasses.filter(Boolean).join(' ')}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? errorId : undefined}
+          aria-describedby={describedBy || undefined}
           {...props}
         />
         {trailing}
       </div>
-      <p
-        id={errorId}
-        className={`${styles.error} ${error ? styles.errorShown : ''}`}
-        aria-live="polite"
-      >
-        {error ? error : lastError}
-      </p>
+      {/* Error and hint share one slot. Only the error is announced as it
+          appears: a hint that counts along would be read out on every key. */}
+      <div className={styles.messages}>
+        {hint && (
+          <p
+            id={hintId}
+            className={[styles.message, styles.hint, hintOk && styles.hintOk, !error && styles.shown]
+              .filter(Boolean)
+              .join(' ')}
+          >
+            {hint}
+          </p>
+        )}
+        <p
+          id={errorId}
+          className={`${styles.message} ${styles.error} ${error ? styles.shown : ''}`}
+          aria-live="polite"
+        >
+          {error ? error : lastError}
+        </p>
+      </div>
     </div>
   )
 }

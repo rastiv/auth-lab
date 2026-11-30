@@ -79,6 +79,21 @@ If it wasn't, someone may have access to your account: reset your password right
   };
 }
 
+// Sign-up answers "check your inbox" even for a taken address (so no one can
+// probe for accounts); this is what that inbox then gets instead of a
+// verification link.
+export function existingAccountEmail(appUrl: string): Omit<Email, "to"> {
+  return {
+    subject: "You already have an auth-lab account",
+    text: `Someone just tried to create an auth-lab account with this email, but it already has one.
+
+If it was you, sign in at ${appUrl}. Forgot your password? Use "Forgot password?" there.
+
+If it wasn't you, ignore this email: nothing was changed.`,
+    html: `<p>Someone just tried to create an auth-lab account with this email, but it already has one.</p><p>If it was you, <a href="${escapeHtml(appUrl)}">sign in</a>. Forgot your password? Use "Forgot password?" there.</p><p>If it wasn't you, ignore this email: nothing was changed.</p>`,
+  };
+}
+
 export type NewDeviceSignIn = {
   /** Already a label, e.g. "Google" or "password + authenticator app". */
   method: string;

@@ -30,6 +30,8 @@ export const newPassword = z
     z.maxLength(PASSWORD_MAX_LENGTH, `Use at most ${PASSWORD_MAX_LENGTH} characters.`),
   )
 
+export const signUpSchema = z.object({ email, password: newPassword })
+
 /** The first message for each field, e.g. { email: 'Enter your email address.' }. */
 export type FieldErrors = Partial<Record<string, string>>
 

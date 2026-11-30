@@ -1,35 +1,17 @@
-import {
-  useRef,
-  useState,
-  type FocusEvent,
-  type FormEvent,
-  type PointerEvent,
-  type ReactNode,
-} from 'react'
-import {
-  email as emailSchema,
-  signInSchema,
-  validate,
-  type FieldErrors,
-} from '../../shared/validation'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { signInSchema, validate, type FieldErrors } from '../../shared/validation'
 import { authClient } from '../lib/auth-client'
 import { useTurnstile } from '../lib/use-turnstile'
 import { TwoFactorChallenge, type TwoFactorMethod } from '../TwoFactor'
 import { Button, LinkButton } from '../ui/Button'
-import { GitHubIcon, GoogleIcon } from '../ui/brand-icons'
-import { Alert, Divider } from '../ui/Misc'
+import { Alert } from '../ui/Misc'
 import { PasswordField, TextField } from '../ui/TextField'
-import type { Screen } from './flows'
-import styles from './SignInScreen.module.css'
+import styles from './AuthScreen.module.css'
 import { faceFor } from './face-links'
+import type { Screen } from './flows'
+import { SocialButtons } from './SocialButtons'
+import { useWatchedForm } from './useWatchedForm'
 import { WatchingFace } from './WatchingFace'
-
-/** The `data-field` around a focused input or its button, e.g. "password". */
-function fieldOf(target: EventTarget) {
-  return target instanceof HTMLElement
-    ? (target.closest<HTMLElement>('[data-field]')?.dataset.field ?? null)
-    : null
-}
 
 export function SignInScreen({
   notice,
@@ -47,31 +29,7 @@ export function SignInScreen({
   const [submitting, setSubmitting] = useState(false)
   const [twoFactorMethod, setTwoFactorMethod] = useState<TwoFactorMethod>()
   const captcha = useTurnstile()
-  // What the face watches.
-  const formRef = useRef<HTMLFormElement>(null)
-  const [email, setEmail] = useState('')
-  const [focus, setFocus] = useState<string | null>(null)
-  const [passwordVisible, setPasswordVisible] = useState(false)
-  const [passwordLength, setPasswordLength] = useState(0)
-  const [failed, setFailed] = useState(false)
-  const [failures, setFailures] = useState(0)
-  const [hovered, setHovered] = useState<HTMLElement | null>(null)
-
-  function fail() {
-    setFailed(true)
-    setFailures((count) => count + 1)
-  }
-
-  function handleBlur(event: FocusEvent<HTMLFormElement>) {
-    // Moving within the form is handled by the next onFocus.
-    if (!event.currentTarget.contains(event.relatedTarget)) setFocus(null)
-  }
-
-  function handlePointerOver(event: PointerEvent<HTMLDivElement>) {
-    // A tap is not a hover: on touch screens the face would stay stuck on a link.
-    if (event.pointerType === 'touch' || !(event.target instanceof Element)) return
-    setHovered(event.target.closest<HTMLElement>('[data-face]'))
-  }
+  const watched = useWatchedForm()
 
   function check(form: HTMLFormElement) {
     const errors = validate(signInSchema, Object.fromEntries(new FormData(form)))
@@ -85,7 +43,7 @@ export function SignInScreen({
     const errors = check(event.currentTarget)
     const firstInvalid = Object.keys(errors)[0]
     if (firstInvalid) {
-      fail()
+      watched.fail()
       const field = event.currentTarget.elements.namedItem(firstInvalid)
       if (field instanceof HTMLInputElement) field.focus()
       return
@@ -110,19 +68,13 @@ export function SignInScreen({
       if (error) return setError(error.message)
       return setTwoFactorMethod('email')
     }
-    if (error) fail()
+    if (error) watched.fail()
     // A failed captcha is a 403 too, so match on the code.
     if (error?.code === 'EMAIL_NOT_VERIFIED') {
       setError('Your email is not verified yet. We sent you a new verification link.')
     } else {
       setError(error?.message)
     }
-  }
-
-  // No captcha: the provider authenticates the person, and nothing here sends
-  // email or hashes a password.
-  function signInWith(provider: 'github' | 'google') {
-    authClient.signIn.social({ provider, callbackURL: '/', errorCallbackURL: '/' })
   }
 
   if (twoFactorMethod) {
@@ -134,61 +86,41 @@ export function SignInScreen({
   }
 
   return (
-    <div
-      className={styles.screen}
-      onPointerOver={handlePointerOver}
-      onPointerLeave={() => setHovered(null)}
-    >
+    <div className={styles.screen} {...watched.screenProps}>
       <header className={styles.header}>
         <h1 className={styles.visuallyHidden}>Sign in to auth-lab</h1>
-        <WatchingFace
-          form={formRef}
-          state={{
-            focus,
-            email,
-            emailValid: emailSchema.safeParse(email).success,
-            passwordVisible,
-            passwordLength,
-            failed,
-            hovered,
-          }}
-          failures={failures}
-        />
+        <WatchingFace {...watched.faceProps} />
       </header>
 
       {notice}
 
       <form
-        ref={formRef}
+        {...watched.formProps}
         className={styles.form}
         onSubmit={handleSubmit}
         onChange={(event) => {
-          setFailed(false)
+          watched.edited()
           if (checking) check(event.currentTarget)
         }}
-        onFocus={(event) => setFocus(fieldOf(event.target))}
-        onBlur={handleBlur}
         noValidate
       >
         <TextField
+          {...watched.emailProps}
           label="Email"
           name="email"
           type="email"
           autoComplete="email"
           placeholder="you@example.com"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
           error={fieldErrors.email}
           required
         />
         <PasswordField
+          {...watched.passwordProps}
           label="Password"
           name="password"
           autoComplete="current-password"
           placeholder="Your password"
           error={fieldErrors.password}
-          onChange={(event) => setPasswordLength(event.target.value.length)}
-          onVisibleChange={setPasswordVisible}
           labelAction={
             <LinkButton {...faceFor('empathetic')} onClick={() => onNavigate('forgot-password')}>
               Forgot password?
@@ -203,16 +135,7 @@ export function SignInScreen({
         {error && <Alert tone="error">{error}</Alert>}
       </form>
 
-      <Divider>or continue with</Divider>
-
-      <div className={styles.social}>
-        <Button {...faceFor('smiling')} variant="secondary" onClick={() => signInWith('google')}>
-          <GoogleIcon /> Google
-        </Button>
-        <Button {...faceFor('smiling')} variant="secondary" onClick={() => signInWith('github')}>
-          <GitHubIcon /> GitHub
-        </Button>
-      </div>
+      <SocialButtons />
 
       <div className={styles.alternatives}>
         <p>

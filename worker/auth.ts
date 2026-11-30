@@ -10,6 +10,7 @@ import { twoFactor } from "better-auth/plugins/two-factor";
 import { authEvents, recordAuthEvent } from "./auth-events";
 import { db } from "./db";
 import {
+  existingAccountEmail,
   magicLinkEmail,
   passwordChangedEmail,
   resetPasswordEmail,
@@ -47,6 +48,12 @@ export const auth = betterAuth({
     // and unknown addresses get the same response in the same time.
     sendResetPassword: async ({ user, url }) => {
       await sendEmail({ to: user.email, ...resetPasswordEmail(url) });
+    },
+    // A taken address gets the same "check your inbox" answer as a new one;
+    // its owner gets a note instead of a link. Runs in the background, so the
+    // response takes the same time either way.
+    onExistingUserSignUp: async ({ user }) => {
+      await sendEmail({ to: user.email, ...existingAccountEmail(env.BETTER_AUTH_URL) });
     },
     // A reset usually means the password may be compromised: sign out everywhere.
     revokeSessionsOnPasswordReset: true,

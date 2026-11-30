@@ -4,6 +4,7 @@ import { SecurityActivity } from './Activity'
 import { AuthLayout } from './auth/AuthLayout'
 import { FLOWS, type Screen } from './auth/flows'
 import { SignInScreen } from './auth/SignInScreen'
+import { SignUpScreen } from './auth/SignUpScreen'
 import { authClient } from './lib/auth-client'
 import { useTurnstile } from './lib/use-turnstile'
 import { SignInAlerts } from './SignInAlerts'
@@ -95,65 +96,16 @@ function SignedOut({ notice }: { notice?: ReactNode }) {
     <AuthLayout flow={FLOWS[screen]}>
       {screen === 'sign-in' ? (
         <SignInScreen notice={notice} onNavigate={setScreen} />
+      ) : screen === 'sign-up' ? (
+        <SignUpScreen onNavigate={setScreen} />
       ) : (
         <div className="legacy">
-          {screen === 'sign-up' && <SignUpForm />}
           {screen === 'forgot-password' && <ForgotPasswordForm />}
           {screen === 'magic-link' && <MagicLinkForm />}
           <LinkButton onClick={() => setScreen('sign-in')}>Back to sign in</LinkButton>
         </div>
       )}
     </AuthLayout>
-  )
-}
-
-function SignUpForm() {
-  const [error, setError] = useState<string>()
-  const [sentTo, setSentTo] = useState<string>()
-  const captcha = useTurnstile()
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    const email = String(form.get('email'))
-    const { error } = await authClient.signUp.email({
-      name: String(form.get('name')),
-      email,
-      password: String(form.get('password')),
-      fetchOptions: { headers: captcha.headers },
-    })
-    captcha.reset()
-    setError(error?.message)
-    setSentTo(error ? undefined : email)
-  }
-
-  if (sentTo) {
-    return (
-      <p>
-        Check your inbox: we sent a verification link to <strong>{sentTo}</strong>.
-      </p>
-    )
-  }
-
-  return (
-    <form onSubmit={handleSubmit}>
-      <h2>Sign up</h2>
-      <input name="name" placeholder="Name" required />
-      <input name="email" type="email" placeholder="Email" required />
-      <input
-        name="password"
-        type="password"
-        placeholder="Password"
-        minLength={PASSWORD_MIN_LENGTH}
-        maxLength={PASSWORD_MAX_LENGTH}
-        required
-      />
-      {captcha.widget}
-      <button type="submit" disabled={!captcha.token}>
-        {captcha.token ? 'Create account' : 'Verifying…'}
-      </button>
-      {error && <p role="alert">{error}</p>}
-    </form>
   )
 }
 

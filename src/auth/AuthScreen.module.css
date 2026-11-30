@@ -6,7 +6,14 @@
 
 .header {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.heading {
+  font-size: 1.25rem;
+  font-weight: 600;
 }
 
 /* Read by screen readers only: the face takes the heading's place. */
@@ -43,4 +50,35 @@
 
 .alternatives button {
   color: var(--color-text);
+}
+
+.terms {
+  margin-top: 0.75rem;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.terms a {
+  color: var(--color-text);
+}
+
+/* In the form's place once it has done its job, e.g. "Check your inbox". */
+.done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.doneTitle {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.doneNote {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
 }

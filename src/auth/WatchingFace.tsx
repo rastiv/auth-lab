@@ -13,6 +13,8 @@ export type WatchedForm = {
   passwordLength: number
   /** The last submit failed: a field was wrong or the server said no. */
   failed: boolean
+  /** The form did its job, e.g. the account was created. */
+  succeeded: boolean
   /** A link under the mouse (marked with faceFor()): the face looks at it. */
   hovered: HTMLElement | null
 }
@@ -39,6 +41,7 @@ function readLength({ focus, email, passwordVisible, passwordLength }: WatchedFo
 function expressionFor(state: WatchedForm): FaceExpression {
   const { focus, email, emailValid, passwordVisible, failed } = state
   const link = hoveredLink(state)
+  if (state.succeeded) return 'excited'
   if (link) return link.dataset.face as FaceExpression
   if (failed) return 'disappointed'
   // Eyes shut while you type a password, peeking with one eye once you show it.
@@ -93,6 +96,10 @@ export function WatchingFace({
   useEffect(() => {
     if (failures > 0) void layerRef.current?.react('shake')
   }, [failures, layerRef])
+
+  useEffect(() => {
+    if (state.succeeded) void layerRef.current?.react('nod')
+  }, [state.succeeded, layerRef])
 
   const leanX = length !== null ? (Math.min(length, TEXT_SPAN) / TEXT_SPAN - 0.5) * 2 * LEAN_PX : 0
   // Looks down at the text it's reading, up and away from a hidden password.
