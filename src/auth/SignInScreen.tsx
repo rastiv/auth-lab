@@ -88,8 +88,8 @@ export function SignInScreen({
   return (
     <div className={styles.screen} {...watched.screenProps}>
       <header className={styles.header}>
-        <h1 className={styles.visuallyHidden}>Sign in to auth-lab</h1>
         <WatchingFace {...watched.faceProps} />
+        <h1 className={styles.heading}>Sign in to your account</h1>
       </header>
 
       {notice}

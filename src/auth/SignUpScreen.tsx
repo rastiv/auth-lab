@@ -30,8 +30,13 @@ export function SignUpScreen({ onNavigate }: { onNavigate: (screen: Screen) => v
   const captcha = useTurnstile()
   const watched = useWatchedForm()
 
-  function check(form: HTMLFormElement) {
+  /**
+   * While typing (`live`), the password's hint counts down instead of an
+   * error: the red text would only repeat it. A submit shows it again.
+   */
+  function check(form: HTMLFormElement, { live = false } = {}) {
     const errors = validate(signUpSchema, Object.fromEntries(new FormData(form)))
+    if (live) delete errors.password
     setFieldErrors(errors)
     return errors
   }
@@ -82,19 +87,20 @@ export function SignUpScreen({ onNavigate }: { onNavigate: (screen: Screen) => v
     <div className={styles.screen} {...watched.screenProps}>
       <header className={styles.header}>
         <WatchingFace {...watched.faceProps} />
-        {/* Visible here: without it, sign-up looks just like sign-in. */}
-        <h1 className={styles.heading}>Create your account</h1>
+        <h1 className={styles.heading}>{sentTo ? 'Check your inbox' : 'Create your account'}</h1>
       </header>
 
       {sentTo ? (
         <div className={styles.done} role="status">
-          <h2 className={styles.doneTitle}>Check your inbox</h2>
           <p>
-            We sent a link to <strong>{sentTo}</strong>. Open it to confirm your address, and
-            you're signed in.
+            We sent a link to <strong>{sentTo}</strong>.
+            <br />
+            Open it to confirm your address, and you're signed in.
           </p>
           <p className={styles.doneNote}>
-            The link works for 1 hour. Nothing there? Look in your spam folder.
+            The link works for 1 hour.
+            <br />
+            Nothing there? Look in your spam folder.
           </p>
           <LinkButton onClick={useDifferentEmail}>Use a different email</LinkButton>
         </div>
@@ -106,7 +112,7 @@ export function SignUpScreen({ onNavigate }: { onNavigate: (screen: Screen) => v
             onSubmit={handleSubmit}
             onChange={(event) => {
               watched.edited()
-              if (checking) check(event.currentTarget)
+              if (checking) check(event.currentTarget, { live: true })
             }}
             noValidate
           >

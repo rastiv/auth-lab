@@ -16,16 +16,6 @@
   font-weight: 600;
 }
 
-/* Read by screen readers only: the face takes the heading's place. */
-.visuallyHidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* Small gap: each field already reserves room for its error under it. */
 .form {
   display: flex;
@@ -71,11 +61,6 @@
   gap: 0.75rem;
   font-size: 0.875rem;
   text-align: center;
-}
-
-.doneTitle {
-  font-size: 1.125rem;
-  font-weight: 600;
 }
 
 .doneNote {

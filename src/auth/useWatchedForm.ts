@@ -47,9 +47,12 @@ export function useWatchedForm() {
     },
     /** A submit worked: the face is happy and nods. */
     succeed: () => setSucceeded(true),
-    /** Back to an empty password, e.g. to try another email after a success. */
+    /** Back to an empty form, e.g. to try another email after a success. */
     retry() {
       setSucceeded(false)
+      setEmail('')
+      // The form was gone, and a removed field sends no blur.
+      setFocus(null)
       setPasswordLength(0)
       setPasswordVisible(false)
     },
