@@ -4,6 +4,7 @@ import { createAuthMiddleware } from "better-auth/api";
 // The minimal build omits Kysely; Drizzle is our only database layer.
 import { betterAuth } from "better-auth/minimal";
 import { captcha } from "better-auth/plugins/captcha";
+import { haveIBeenPwned } from "better-auth/plugins/haveibeenpwned";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { authEvents, recordAuthEvent } from "./auth-events";
@@ -16,6 +17,7 @@ import {
   twoFactorCodeEmail,
   verificationEmail,
 } from "./email";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "../shared/password-policy";
 import { userFields } from "../shared/user-fields";
 import { hashPassword, verifyPassword } from "./password";
 import { hasAuthenticatorApp } from "./two-factor";
@@ -37,6 +39,10 @@ export const auth = betterAuth({
     enabled: true,
     requireEmailVerification: true,
     password: { hash: hashPassword, verify: verifyPassword },
+    // Checked when a password is chosen (sign-up, reset, change), not at
+    // sign-in, so older accounts with shorter passwords still get in.
+    minPasswordLength: PASSWORD_MIN_LENGTH,
+    maxPasswordLength: PASSWORD_MAX_LENGTH,
     // Better-Auth runs this in the background (see backgroundTasks), so known
     // and unknown addresses get the same response in the same time.
     sendResetPassword: async ({ user, url }) => {
@@ -140,6 +146,16 @@ export const auth = betterAuth({
         "/sign-in/magic-link",
         "/request-password-reset",
       ],
+    }),
+    // Every new password (sign-up, reset, change) is checked against the
+    // passwords leaked in known breaches, which attackers try first. Only the
+    // first 5 characters of its SHA-1 hash leave the Worker (k-anonymity), and
+    // the response is padded so its size doesn't hint at the answer. If the
+    // service can't be reached, the request fails ("try again") rather than
+    // letting an unchecked password through.
+    haveIBeenPwned({
+      customPasswordCompromisedMessage:
+        "This password appeared in a data breach, so attackers try it first. Choose a different one.",
     }),
     magicLink({
       // Only a hash is stored, so a leaked database can't be used to sign in.
