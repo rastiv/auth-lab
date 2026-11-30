@@ -1,0 +1,52 @@
+import { Cookie, KeyRound, LockKeyhole, ShieldCheck, UserRound } from 'lucide-react'
+import type { Flow } from './FlowDiagram'
+
+/** The signed-out screens; each has a form on the right and a flow on the left. */
+export type Screen = 'sign-in' | 'sign-up' | 'forgot-password' | 'magic-link'
+
+// What the server really does, step by step. Keep in sync with worker/auth.ts.
+export const FLOWS: Record<Screen, Flow> = {
+  'sign-in': {
+    title: 'Signing in with a password',
+    subtitle: 'What happens on the server when you press Sign in.',
+    steps: [
+      {
+        icon: UserRound,
+        title: 'Email and password',
+        caption: 'Sent to the server over HTTPS, encrypted on the way.',
+      },
+      {
+        icon: ShieldCheck,
+        title: 'Bot check',
+        caption: 'Cloudflare Turnstile, usually invisible, stops password guessing by bots.',
+      },
+      {
+        icon: LockKeyhole,
+        title: 'Password check',
+        caption: 'Compared with a PBKDF2 hash. Your password itself is never stored.',
+      },
+      {
+        icon: KeyRound,
+        title: 'Two-factor code, if turned on',
+        caption: 'From your authenticator app or by email. No session until it matches.',
+      },
+      {
+        icon: Cookie,
+        title: 'Session cookie',
+        caption: 'HttpOnly, so scripts on the page can never read it.',
+      },
+    ],
+  },
+  // Placeholders until these screens are redesigned.
+  'sign-up': { title: 'Creating an account', subtitle: 'Explanation coming soon.', steps: [] },
+  'forgot-password': {
+    title: 'Resetting a password',
+    subtitle: 'Explanation coming soon.',
+    steps: [],
+  },
+  'magic-link': {
+    title: 'Signing in with a link',
+    subtitle: 'Explanation coming soon.',
+    steps: [],
+  },
+}

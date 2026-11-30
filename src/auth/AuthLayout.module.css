@@ -1,0 +1,83 @@
+.page {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  max-width: 1200px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 0.75rem;
+}
+
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.explainer {
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 3rem 2.5rem 2.5rem;
+  background-color: var(--color-surface-muted);
+  /* The dotted grid behind the flow. */
+  background-image: radial-gradient(var(--color-dot) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.explainerText {
+  text-align: center;
+}
+
+.explainerTitle {
+  font-size: 1.375rem;
+  font-weight: 600;
+}
+
+.explainerSubtitle {
+  margin-top: 0.25rem;
+  color: var(--color-text-muted);
+}
+
+.form {
+  align-items: center;
+  justify-content: center;
+  padding: 3.5rem 1.5rem 1.5rem;
+  background: var(--color-surface);
+}
+
+.toolbar {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+}
+
+.formBody {
+  width: 100%;
+  max-width: 22rem;
+  margin: auto 0;
+}
+
+.footer {
+  margin-top: 2rem;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.footer a {
+  color: inherit;
+}
+
+/* One column on narrow screens: the form first, the explanation under it. */
+@media (max-width: 900px) {
+  .page {
+    grid-template-columns: 1fr;
+  }
+
+  .explainer {
+    order: 1;
+    padding: 2rem 1.25rem;
+  }
+}

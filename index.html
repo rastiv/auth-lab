@@ -5,6 +5,13 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>auth-lab</title>
+    <script>
+      // Before the first paint, so a dark-theme visitor never sees a white
+      // flash. Light unless they chose dark (see src/ui/ThemeToggle.tsx).
+      try {
+        if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark'
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

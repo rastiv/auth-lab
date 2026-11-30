@@ -1,0 +1,109 @@
+import { face, type Face, type FaceExpression } from 'morphico'
+import { useEffect, type CSSProperties, type RefObject } from 'react'
+import { useMorphLayer } from '../ui/useMorphLayer'
+import styles from './WatchingFace.module.css'
+
+export type WatchedForm = {
+  /** The `name` of the field with the focus (its input or its button). */
+  focus: string | null
+  email: string
+  emailValid: boolean
+  passwordVisible: boolean
+  /** Only the length: the face never needs the password itself. */
+  passwordLength: number
+  /** The last submit failed: a field was wrong or the server said no. */
+  failed: boolean
+  /** A link under the mouse (marked with faceFor()): the face looks at it. */
+  hovered: HTMLElement | null
+}
+
+const TYPING_FIELDS = ['email', 'password']
+
+/** The link to look at: only while no one is typing in the email or password. */
+const hoveredLink = ({ focus, hovered }: WatchedForm) =>
+  focus && TYPING_FIELDS.includes(focus) ? null : hovered
+
+// The face (and its pupils) follow the caret along the text it reads: fully
+// right after TEXT_SPAN characters.
+const TEXT_SPAN = 28
+const LEAN_PX = 10
+
+/** How much text the face reads along: the email, or the password once it's shown. */
+function readLength({ focus, email, passwordVisible, passwordLength }: WatchedForm) {
+  if (focus === 'email') return email.length
+  if (focus === 'password' && passwordVisible) return passwordLength
+  return null
+}
+
+/** What the face shows follows from the form, most important first. */
+function expressionFor(state: WatchedForm): FaceExpression {
+  const { focus, email, emailValid, passwordVisible, failed } = state
+  const link = hoveredLink(state)
+  if (link) return link.dataset.face as FaceExpression
+  if (failed) return 'disappointed'
+  // Eyes shut while you type a password, peeking with one eye once you show it.
+  if (focus === 'password') return passwordVisible ? 'wink-right' : 'asleep'
+  if (focus === 'email') return email === '' ? 'curious' : emailValid ? 'smiling' : 'focused'
+  if (email !== '' && !emailValid) return 'confused'
+  return 'normal'
+}
+
+/**
+ * A face above a form that reads along as you type your email, shuts its
+ * eyes for the password and looks at the links you point at. Decorative:
+ * hidden from screen readers.
+ */
+export function WatchingFace({
+  form,
+  state,
+  failures,
+}: {
+  form: RefObject<HTMLFormElement | null>
+  state: WatchedForm
+  /** Counts failed submits; each new one shakes the head. */
+  failures: number
+}) {
+  const { hostRef, layerRef } = useMorphLayer<Face>((element) => face(element, 'normal'))
+  const expression = expressionFor(state)
+  const link = hoveredLink(state)
+  const length = hoveredLink(state) ? null : readLength(state)
+  const { focus } = state
+
+  useEffect(() => {
+    void layerRef.current?.to(expression)
+  }, [expression, layerRef])
+
+  // The pupils follow a link under the mouse, and read the email (or the
+  // shown password) along as it's typed.
+  useEffect(() => {
+    const guard = layerRef.current
+    const field = focus && form.current?.elements.namedItem(focus)
+    if (!guard) return
+    if (link) {
+      guard.look(link)
+    } else if (length !== null && field instanceof HTMLInputElement) {
+      const box = field.getBoundingClientRect()
+      const share = Math.min(length, TEXT_SPAN) / TEXT_SPAN
+      guard.look(box.left + box.width * share, box.top + box.height / 2)
+    } else {
+      guard.look()
+    }
+  }, [link, focus, length, form, layerRef])
+
+  useEffect(() => {
+    if (failures > 0) void layerRef.current?.react('shake')
+  }, [failures, layerRef])
+
+  const leanX = length !== null ? (Math.min(length, TEXT_SPAN) / TEXT_SPAN - 0.5) * 2 * LEAN_PX : 0
+  // Looks down at the text it's reading, up and away from a hidden password.
+  const leanY = length !== null ? 6 : focus === 'password' ? -4 : 0
+
+  return (
+    <div
+      ref={hostRef}
+      className={styles.face}
+      style={{ '--lean-x': `${leanX}px`, '--lean-y': `${leanY}px` } as CSSProperties}
+      aria-hidden="true"
+    />
+  )
+}
