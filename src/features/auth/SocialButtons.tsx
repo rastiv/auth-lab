@@ -1,9 +1,9 @@
-import { authClient } from '../lib/auth-client'
-import { Button } from '../ui/Button'
-import { GitHubIcon, GoogleIcon } from '../ui/brand-icons'
-import { Divider } from '../ui/Misc'
+import { authClient } from '@/lib/auth-client'
+import { Button } from '@/ui/Button'
+import { GitHubIcon, GoogleIcon } from '@/ui/brand-icons'
+import { Divider } from '@/ui/Misc'
 import styles from './AuthScreen.module.css'
-import { faceFor } from './face-links'
+import { faceFor } from './face/face-links'
 
 // No captcha: the provider authenticates the person, and nothing here sends
 // email or hashes a password. The same call signs in or creates the account.

@@ -1,8 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
-import { PrivacyPolicy, TermsOfService } from './LegalPages.tsx'
+import './app/index.css'
+import App from './app/App'
+import { PrivacyPolicy, TermsOfService } from '@/features/legal/LegalPages'
 
 // Two static pages don't justify a router.
 const pages: Record<string, () => React.JSX.Element> = {

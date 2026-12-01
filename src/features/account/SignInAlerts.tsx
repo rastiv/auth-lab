@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { authClient } from './lib/auth-client'
+import { authClient } from '@/lib/auth-client'
 
 /** On by default; worker/known-devices.ts decides which browsers are new. */
 export function SignInAlerts({ enabled }: { enabled: boolean }) {

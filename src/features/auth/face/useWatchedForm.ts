@@ -1,6 +1,6 @@
 import type { Face } from 'morphico'
 import { useRef, useState, type ChangeEvent, type FocusEvent, type PointerEvent } from 'react'
-import { email as emailSchema } from '../../shared/validation'
+import { email as emailSchema } from '@shared/validation'
 import type { WatchedForm } from './WatchingFace'
 
 /** The `data-field` around a focused input or its button, e.g. "password". */

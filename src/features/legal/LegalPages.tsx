@@ -1,4 +1,4 @@
-import { AUTH_EVENT_RETENTION_DAYS } from '../shared/auth-events'
+import { AUTH_EVENT_RETENTION_DAYS } from '@shared/auth-events'
 
 const CONTACT_EMAIL = 'rastiv.bg@gmail.com'
 

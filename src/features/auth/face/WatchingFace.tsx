@@ -1,6 +1,6 @@
 import { face, type Face, type FaceExpression } from 'morphico'
 import { useEffect, type CSSProperties, type RefObject } from 'react'
-import { useMorphLayer } from '../ui/useMorphLayer'
+import { useMorphLayer } from '@/ui/useMorphLayer'
 import styles from './WatchingFace.module.css'
 
 export type WatchedForm = {

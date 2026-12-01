@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { Brand } from '../ui/Misc'
-import { ThemeToggle } from '../ui/ThemeToggle'
+import { Brand } from '@/ui/Misc'
+import { ThemeToggle } from '@/ui/ThemeToggle'
 import styles from './AuthLayout.module.css'
 import { FlowDiagram, type Flow } from './FlowDiagram'
 
