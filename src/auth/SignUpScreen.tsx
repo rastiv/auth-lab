@@ -4,8 +4,8 @@ import { signUpSchema, validate, type FieldErrors } from '../../shared/validatio
 import { authClient } from '../lib/auth-client'
 import { useTurnstile } from '../lib/use-turnstile'
 import { Button, LinkButton } from '../ui/Button'
-import { Alert } from '../ui/Misc'
 import { PasswordField, TextField } from '../ui/TextField'
+import { Toast } from '../ui/Toast'
 import styles from './AuthScreen.module.css'
 import { faceFor } from './face-links'
 import type { Screen } from './flows'
@@ -21,7 +21,6 @@ function passwordHint(length: number) {
 }
 
 export function SignUpScreen({ onNavigate }: { onNavigate: (screen: Screen) => void }) {
-  const [error, setError] = useState<string>()
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   // As on sign-in: checked from the first submit on, then on every change.
   const [checking, setChecking] = useState(false)
@@ -65,13 +64,9 @@ export function SignUpScreen({ onNavigate }: { onNavigate: (screen: Screen) => v
     })
     captcha.reset()
     setSubmitting(false)
-    if (error) {
-      watched.fail()
-      return setError(error.message)
-    }
+    if (error) return watched.serverError(error.message ?? 'Sign-up failed. Try again.')
     // The same answer whether or not the address already has an account
     // (Better-Auth fakes the success), so no one can probe for accounts here.
-    setError(undefined)
     setSentTo(email)
     watched.succeed()
   }
@@ -138,17 +133,27 @@ export function SignUpScreen({ onNavigate }: { onNavigate: (screen: Screen) => v
               required
             />
             {captcha.widget}
-            <Button type="submit" fullWidth disabled={!captcha.token || submitting}>
-              {!captcha.token
-                ? 'Verifying you are human…'
-                : submitting
-                  ? 'Creating your account…'
-                  : 'Create account'}
-            </Button>
-            {error && <Alert tone="error">{error}</Alert>}
+            {/* The toast drops down from the button, under it. */}
+            <div className={styles.submit}>
+              <Button type="submit" fullWidth disabled={!captcha.token || submitting}>
+                {!captcha.token
+                  ? 'Verifying you are human…'
+                  : submitting
+                    ? 'Creating your account…'
+                    : 'Create account'}
+              </Button>
+              {watched.toast && (
+                <Toast
+                  key={watched.toast.id}
+                  message={watched.toast.message}
+                  {...watched.toastProps}
+                />
+              )}
+            </div>
             <p className={styles.terms}>
-              By creating an account, you agree to the <a href="/terms">Terms</a> and the{' '}
-              <a href="/privacy">Privacy Policy</a>.
+              By creating an account, you agree to the <a href="/terms">Terms</a>
+              <br />
+              and the <a href="/privacy">Privacy Policy</a>.
             </p>
           </form>
 

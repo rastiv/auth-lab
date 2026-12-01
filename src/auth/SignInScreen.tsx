@@ -1,11 +1,11 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { signInSchema, validate, type FieldErrors } from '../../shared/validation'
 import { authClient } from '../lib/auth-client'
 import { useTurnstile } from '../lib/use-turnstile'
 import { TwoFactorChallenge, type TwoFactorMethod } from '../TwoFactor'
 import { Button, LinkButton } from '../ui/Button'
-import { Alert } from '../ui/Misc'
 import { PasswordField, TextField } from '../ui/TextField'
+import { Toast } from '../ui/Toast'
 import styles from './AuthScreen.module.css'
 import { faceFor } from './face-links'
 import type { Screen } from './flows'
@@ -14,14 +14,16 @@ import { useWatchedForm } from './useWatchedForm'
 import { WatchingFace } from './WatchingFace'
 
 export function SignInScreen({
+  error: earlierError,
   notice,
   onNavigate,
 }: {
-  /** A message from before this screen, e.g. a failed Google sign-in. */
+  /** An error from before this screen, e.g. a cancelled Google sign-in. */
+  error?: string
+  /** Good news from before this screen, e.g. a password was reset. */
   notice?: ReactNode
   onNavigate: (screen: Screen) => void
 }) {
-  const [error, setError] = useState<string>()
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   // Fields are checked from the first submit on, then on every change, so a
   // message disappears as soon as it's fixed (but none show while typing).
@@ -30,6 +32,15 @@ export function SignInScreen({
   const [twoFactorMethod, setTwoFactorMethod] = useState<TwoFactorMethod>()
   const captcha = useTurnstile()
   const watched = useWatchedForm()
+  const { serverError } = watched
+
+  // Once, on arrival: the face reacts to it like to any other server error.
+  const earlierErrorShown = useRef(false)
+  useEffect(() => {
+    if (!earlierError || earlierErrorShown.current) return
+    earlierErrorShown.current = true
+    void serverError(earlierError)
+  }, [earlierError, serverError])
 
   function check(form: HTMLFormElement) {
     const errors = validate(signInSchema, Object.fromEntries(new FormData(form)))
@@ -65,16 +76,16 @@ export function SignInScreen({
       const { twoFactorMethods } = data as { twoFactorMethods?: string[] }
       if (twoFactorMethods?.includes('totp')) return setTwoFactorMethod('app')
       const { error } = await authClient.twoFactor.sendOtp()
-      if (error) return setError(error.message)
+      if (error) return serverError(error.message ?? 'Could not send the code. Try again.')
       return setTwoFactorMethod('email')
     }
-    if (error) watched.fail()
+    if (!error) return
     // A failed captcha is a 403 too, so match on the code.
-    if (error?.code === 'EMAIL_NOT_VERIFIED') {
-      setError('Your email is not verified yet. We sent you a new verification link.')
-    } else {
-      setError(error?.message)
-    }
+    void serverError(
+      error.code === 'EMAIL_NOT_VERIFIED'
+        ? 'Your email is not verified yet. We sent you a new verification link.'
+        : (error.message ?? 'Sign-in failed. Try again.'),
+    )
   }
 
   if (twoFactorMethod) {
@@ -129,10 +140,19 @@ export function SignInScreen({
           required
         />
         {captcha.widget}
-        <Button type="submit" fullWidth disabled={!captcha.token || submitting}>
-          {!captcha.token ? 'Verifying you are human…' : submitting ? 'Signing in…' : 'Sign in'}
-        </Button>
-        {error && <Alert tone="error">{error}</Alert>}
+        {/* The toast drops down from the button, under it. */}
+        <div className={styles.submit}>
+          <Button type="submit" fullWidth disabled={!captcha.token || submitting}>
+            {!captcha.token ? 'Verifying you are human…' : submitting ? 'Signing in…' : 'Sign in'}
+          </Button>
+          {watched.toast && (
+            <Toast
+              key={watched.toast.id}
+              message={watched.toast.message}
+              {...watched.toastProps}
+            />
+          )}
+        </div>
       </form>
 
       <SocialButtons />

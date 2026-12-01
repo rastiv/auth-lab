@@ -23,6 +23,11 @@
   gap: 0.25rem;
 }
 
+/* Anchors the error toast under the submit button. */
+.submit {
+  position: relative;
+}
+
 .social {
   display: grid;
   grid-template-columns: 1fr 1fr;

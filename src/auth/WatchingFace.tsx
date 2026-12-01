@@ -11,12 +11,16 @@ export type WatchedForm = {
   passwordVisible: boolean
   /** Only the length: the face never needs the password itself. */
   passwordLength: number
-  /** The last submit failed: a field was wrong or the server said no. */
+  /** The last submit failed the form's own checks (a field is wrong). */
   failed: boolean
   /** The form did its job, e.g. the account was created. */
   succeeded: boolean
   /** A link under the mouse (marked with faceFor()): the face looks at it. */
   hovered: HTMLElement | null
+  /** The server said no: worried until the message is gone or you type. */
+  alarmed: boolean
+  /** The message on screen, to look at. */
+  toast: HTMLElement | null
 }
 
 const TYPING_FIELDS = ['email', 'password']
@@ -43,6 +47,7 @@ function expressionFor(state: WatchedForm): FaceExpression {
   const link = hoveredLink(state)
   if (state.succeeded) return 'excited'
   if (link) return link.dataset.face as FaceExpression
+  if (state.alarmed) return 'worried'
   if (failed) return 'disappointed'
   // Eyes shut while you type a password, peeking with one eye once you show it.
   if (focus === 'password') return passwordVisible ? 'wink-right' : 'asleep'
@@ -60,30 +65,45 @@ export function WatchingFace({
   form,
   state,
   failures,
+  faceRef,
 }: {
   form: RefObject<HTMLFormElement | null>
   state: WatchedForm
   /** Counts failed submits; each new one shakes the head. */
   failures: number
+  /** Gets the face, for movements the form times itself (a shake before a toast). */
+  faceRef?: RefObject<Face | null>
 }) {
   const { hostRef, layerRef } = useMorphLayer<Face>((element) => face(element, 'normal'))
   const expression = expressionFor(state)
   const link = hoveredLink(state)
-  const length = hoveredLink(state) ? null : readLength(state)
-  const { focus } = state
+  const { focus, alarmed, toast } = state
+  // Not reading along while it looks at a link or worries about a message.
+  const length = link || alarmed ? null : readLength(state)
+
+  // Declared after useMorphLayer, so the face exists by the time this runs.
+  useEffect(() => {
+    if (!faceRef) return
+    faceRef.current = layerRef.current
+    return () => {
+      faceRef.current = null
+    }
+  }, [faceRef, layerRef])
 
   useEffect(() => {
     void layerRef.current?.to(expression)
   }, [expression, layerRef])
 
-  // The pupils follow a link under the mouse, and read the email (or the
-  // shown password) along as it's typed.
+  // The pupils follow a link under the mouse, look at a message, and read
+  // the email (or the shown password) along as it's typed.
   useEffect(() => {
     const guard = layerRef.current
     const field = focus && form.current?.elements.namedItem(focus)
     if (!guard) return
     if (link) {
       guard.look(link)
+    } else if (alarmed && toast) {
+      guard.look(toast)
     } else if (length !== null && field instanceof HTMLInputElement) {
       const box = field.getBoundingClientRect()
       const share = Math.min(length, TEXT_SPAN) / TEXT_SPAN
@@ -91,7 +111,7 @@ export function WatchingFace({
     } else {
       guard.look()
     }
-  }, [link, focus, length, form, layerRef])
+  }, [link, alarmed, toast, focus, length, form, layerRef])
 
   useEffect(() => {
     if (failures > 0) void layerRef.current?.react('shake')
@@ -102,8 +122,9 @@ export function WatchingFace({
   }, [state.succeeded, layerRef])
 
   const leanX = length !== null ? (Math.min(length, TEXT_SPAN) / TEXT_SPAN - 0.5) * 2 * LEAN_PX : 0
-  // Looks down at the text it's reading, up and away from a hidden password.
-  const leanY = length !== null ? 6 : focus === 'password' ? -4 : 0
+  // Looks down at the text it's reading and at a message under the button;
+  // up and away from a hidden password.
+  const leanY = length !== null || alarmed ? 6 : focus === 'password' ? -4 : 0
 
   return (
     <div

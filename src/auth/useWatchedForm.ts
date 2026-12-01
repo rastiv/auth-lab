@@ -1,3 +1,4 @@
+import type { Face } from 'morphico'
 import { useRef, useState, type ChangeEvent, type FocusEvent, type PointerEvent } from 'react'
 import { email as emailSchema } from '../../shared/validation'
 import type { WatchedForm } from './WatchingFace'
@@ -25,6 +26,14 @@ export function useWatchedForm() {
   const [failures, setFailures] = useState(0)
   const [succeeded, setSucceeded] = useState(false)
   const [hovered, setHovered] = useState<HTMLElement | null>(null)
+  // A server error: the face worries and shakes its head, then the toast
+  // drops down under the submit button and the face looks at it until it's
+  // gone (or you type again).
+  const faceRef = useRef<Face | null>(null)
+  const [alarmed, setAlarmed] = useState(false)
+  const [toast, setToast] = useState<{ id: number; message: string } | null>(null)
+  const [toastElement, setToastElement] = useState<HTMLElement | null>(null)
+  const toastCount = useRef(0)
 
   const state: WatchedForm = {
     focus,
@@ -35,6 +44,8 @@ export function useWatchedForm() {
     failed,
     succeeded,
     hovered,
+    alarmed,
+    toast: toastElement,
   }
 
   return {
@@ -44,6 +55,24 @@ export function useWatchedForm() {
     fail() {
       setFailed(true)
       setFailures((count) => count + 1)
+    },
+    /**
+     * The server said no: the face worries and shakes its head, and only then
+     * the message drops in (a new one replaces the last).
+     */
+    async serverError(message: string) {
+      setAlarmed(true)
+      setToast(null)
+      await faceRef.current?.react('shake')
+      setToast({ id: ++toastCount.current, message })
+    },
+    toast,
+    toastProps: {
+      ref: setToastElement,
+      onHidden() {
+        setToast(null)
+        setAlarmed(false)
+      },
     },
     /** A submit worked: the face is happy and nods. */
     succeed: () => setSucceeded(true),
@@ -56,8 +85,11 @@ export function useWatchedForm() {
       setPasswordLength(0)
       setPasswordVisible(false)
     },
-    /** Typing again: the disappointment is over. */
-    edited: () => setFailed(false),
+    /** Typing again: the disappointment (and the worry) is over. */
+    edited() {
+      setFailed(false)
+      setAlarmed(false)
+    },
     screenProps: {
       onPointerOver(event: PointerEvent<HTMLElement>) {
         // A tap is not a hover: on touch screens the face would stay stuck on a link.
@@ -83,6 +115,6 @@ export function useWatchedForm() {
         setPasswordLength(event.target.value.length),
       onVisibleChange: setPasswordVisible,
     },
-    faceProps: { form: formRef, state, failures },
+    faceProps: { form: formRef, state, failures, faceRef },
   }
 }

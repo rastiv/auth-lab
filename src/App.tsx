@@ -78,24 +78,22 @@ function App() {
     )
   }
 
-  const notice = errorMessage ? (
-    <Alert tone="error">{errorMessage}</Alert>
-  ) : passwordReset ? (
+  const notice = passwordReset ? (
     <Alert tone="success">
       Your password was changed and every session was signed out. Sign in with the new password.
     </Alert>
   ) : undefined
 
-  return <SignedOut notice={notice} />
+  return <SignedOut error={errorMessage ?? undefined} notice={notice} />
 }
 
-function SignedOut({ notice }: { notice?: ReactNode }) {
+function SignedOut({ error, notice }: { error?: string; notice?: ReactNode }) {
   const [screen, setScreen] = useState<Screen>('sign-in')
 
   return (
     <AuthLayout flow={FLOWS[screen]}>
       {screen === 'sign-in' ? (
-        <SignInScreen notice={notice} onNavigate={setScreen} />
+        <SignInScreen error={error} notice={notice} onNavigate={setScreen} />
       ) : screen === 'sign-up' ? (
         <SignUpScreen onNavigate={setScreen} />
       ) : (
