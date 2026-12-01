@@ -32,6 +32,8 @@ export const newPassword = z
 
 export const signUpSchema = z.object({ email, password: newPassword })
 
+export const forgotPasswordSchema = z.object({ email })
+
 /** The first message for each field, e.g. { email: 'Enter your email address.' }. */
 export type FieldErrors = Partial<Record<string, string>>
 

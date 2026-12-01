@@ -16,6 +16,14 @@
   font-weight: 600;
 }
 
+/* A sentence under the heading saying what the form does. */
+.lead {
+  margin-top: -0.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
 /* Small gap: each field already reserves room for its error under it. */
 .form {
   display: flex;

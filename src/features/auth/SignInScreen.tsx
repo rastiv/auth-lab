@@ -10,7 +10,7 @@ import styles from './AuthScreen.module.css'
 import { faceFor } from './face/face-links'
 import { useWatchedForm } from './face/useWatchedForm'
 import { WatchingFace } from './face/WatchingFace'
-import type { Screen } from './layout/flows'
+import type { ScreenProps } from './screen-props'
 import { SocialButtons } from './SocialButtons'
 import { TwoFactorChallenge } from './TwoFactorChallenge'
 
@@ -18,12 +18,13 @@ export function SignInScreen({
   error: earlierError,
   notice,
   onNavigate,
-}: {
+  email,
+  onEmailChange,
+}: ScreenProps & {
   /** An error from before this screen, e.g. a cancelled Google sign-in. */
   error?: string
   /** Good news from before this screen, e.g. a password was reset. */
   notice?: ReactNode
-  onNavigate: (screen: Screen) => void
 }) {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   // Fields are checked from the first submit on, then on every change, so a
@@ -32,7 +33,7 @@ export function SignInScreen({
   const [submitting, setSubmitting] = useState(false)
   const [twoFactorMethod, setTwoFactorMethod] = useState<TwoFactorMethod>()
   const captcha = useTurnstile()
-  const watched = useWatchedForm()
+  const watched = useWatchedForm(email, onEmailChange)
   const { serverError } = watched
 
   // Once, on arrival: the face reacts to it like to any other server error.

@@ -13,11 +13,10 @@ function fieldOf(target: EventTarget) {
 /**
  * Everything the face watches on a screen with an email and a password:
  * spread the returned props on the screen, the form, the two fields and the
- * face.
+ * face. The email lives with the caller (shared by the signed-out screens).
  */
-export function useWatchedForm() {
+export function useWatchedForm(email: string, setEmail: (email: string) => void) {
   const formRef = useRef<HTMLFormElement>(null)
-  const [email, setEmail] = useState('')
   const [focus, setFocus] = useState<string | null>(null)
   const [passwordVisible, setPasswordVisible] = useState(false)
   // Only the length: the face never needs the password itself.

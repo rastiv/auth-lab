@@ -10,7 +10,7 @@ import styles from './AuthScreen.module.css'
 import { faceFor } from './face/face-links'
 import { useWatchedForm } from './face/useWatchedForm'
 import { WatchingFace } from './face/WatchingFace'
-import type { Screen } from './layout/flows'
+import type { ScreenProps } from './screen-props'
 import { SocialButtons } from './SocialButtons'
 
 /** Counts along as the password is typed, so the minimum is no surprise. */
@@ -20,14 +20,14 @@ function passwordHint(length: number) {
   return 'Long enough.'
 }
 
-export function SignUpScreen({ onNavigate }: { onNavigate: (screen: Screen) => void }) {
+export function SignUpScreen({ onNavigate, email, onEmailChange }: ScreenProps) {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   // As on sign-in: checked from the first submit on, then on every change.
   const [checking, setChecking] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [sentTo, setSentTo] = useState<string>()
   const captcha = useTurnstile()
-  const watched = useWatchedForm()
+  const watched = useWatchedForm(email, onEmailChange)
 
   /**
    * While typing (`live`), the password's hint counts down instead of an

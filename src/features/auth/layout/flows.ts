@@ -2,6 +2,8 @@ import {
   Cookie,
   KeyRound,
   LockKeyhole,
+  LogOut,
+  Mail,
   MailCheck,
   ScanSearch,
   ShieldCheck,
@@ -79,8 +81,34 @@ export const FLOWS: Record<Screen, Flow> = {
   // Placeholders until these screens are redesigned.
   'forgot-password': {
     title: 'Resetting a password',
-    subtitle: 'Explanation coming soon.',
-    steps: [],
+    subtitle: 'What happens when you ask for a reset link, and after you use it.',
+    steps: [
+      {
+        icon: Mail,
+        title: 'Your email',
+        caption: 'The answer is the same whether or not it has an account, so no one can probe.',
+      },
+      {
+        icon: ShieldCheck,
+        title: 'Bot check',
+        caption: 'Cloudflare Turnstile keeps bots from flooding inboxes with reset emails.',
+      },
+      {
+        icon: KeyRound,
+        title: 'One-time link',
+        caption: 'A random token, stored only as a hash. Works once, for 1 hour.',
+      },
+      {
+        icon: MailCheck,
+        title: 'Sent in the background',
+        caption: "So how long the answer takes doesn't reveal an account either.",
+      },
+      {
+        icon: LogOut,
+        title: 'Signed out everywhere',
+        caption: 'A new password ends every session, and we email you that it changed.',
+      },
+    ],
   },
   'magic-link': {
     title: 'Signing in with a link',
