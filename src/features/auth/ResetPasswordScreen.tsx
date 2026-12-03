@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { PASSWORD_MIN_LENGTH } from '@shared/password-policy'
 import { resetPasswordSchema, validate, type FieldErrors } from '@shared/validation'
 import { authClient } from '@/lib/auth-client'
@@ -33,6 +33,28 @@ export function ResetPasswordScreen({
   const [linkDead, setLinkDead] = useState(token === null)
   const [changed, setChanged] = useState(false)
   const watched = useWatchedForm(email, onEmailChange, linkDead ? 'sad' : undefined)
+
+  // Whose link this is: for password managers (the hidden username field
+  // below), and so sign-in or a new link request comes already filled in.
+  useEffect(() => {
+    if (!token) return
+    let current = true
+    void fetch('/api/reset-password-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+    })
+      .then(async (response) => {
+        if (!current) return
+        if (response.status === 404) return setLinkDead(true)
+        if (response.ok) onEmailChange(((await response.json()) as { email: string }).email)
+      })
+      // Only a nicety: without it the form still works.
+      .catch(() => {})
+    return () => {
+      current = false
+    }
+  }, [token, onEmailChange])
 
   /** While typing (`live`), the hint counts down instead of an error, as on sign-up. */
   function check(form: HTMLFormElement, { live = false } = {}) {
@@ -118,6 +140,18 @@ export function ResetPasswordScreen({
           }}
           noValidate
         >
+          {/* Password managers save a password under the username next to it;
+              without one, the new password lands under no account. */}
+          {email && (
+            <input
+              type="email"
+              name="username"
+              autoComplete="username"
+              value={email}
+              readOnly
+              hidden
+            />
+          )}
           <PasswordField
             {...watched.passwordProps}
             label="New password"

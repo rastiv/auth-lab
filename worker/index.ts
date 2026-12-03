@@ -77,6 +77,29 @@ const app = new Hono<{ Bindings: Env }>()
     }));
     return c.json(events);
   })
+  // The account a password reset link belongs to. The reset form puts it in a
+  // hidden username field, so password managers save the new password under
+  // the right account, and the next screens get it filled in. Whoever holds
+  // the token can already set the password, so the address tells them
+  // nothing more. POST: the token stays out of URLs and request logs.
+  .post("/reset-password-email", async (c) => {
+    const body = await c.req.json<{ token?: unknown }>().catch(() => ({ token: undefined }));
+    if (typeof body.token !== "string" || body.token === "") {
+      return c.json({ error: "INVALID_TOKEN" }, 400);
+    }
+    c.header("Cache-Control", "no-store");
+    // Better-Auth's own lookup: it hashes the token the way it was stored.
+    const { internalAdapter } = await auth.$context;
+    const verification = await internalAdapter.findVerificationValue(
+      `reset-password:${body.token}`,
+    );
+    if (!verification || verification.expiresAt < new Date()) {
+      return c.json({ error: "INVALID_TOKEN" }, 404);
+    }
+    const user = await internalAdapter.findUserById(verification.value);
+    if (!user) return c.json({ error: "INVALID_TOKEN" }, 404);
+    return c.json({ email: user.email });
+  })
   .all("/auth/*", (c) => auth.handler(c.req.raw));
 
 // Exported for the typed Hono RPC client (`hc<AppType>`) on the frontend.
