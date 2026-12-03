@@ -46,7 +46,7 @@ export function ForgotPasswordScreen({ onNavigate, email, onEmailChange }: Scree
     setSubmitting(false)
     if (error) return watched.serverError(error.message ?? 'Could not send the link. Try again.')
     setSentTo(email)
-    watched.succeed()
+    void watched.succeed()
   }
 
   function useDifferentEmail() {

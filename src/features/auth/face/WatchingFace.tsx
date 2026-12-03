@@ -21,6 +21,8 @@ export type WatchedForm = {
   alarmed: boolean
   /** The message on screen, to look at. */
   toast: HTMLElement | null
+  /** Shown when nothing else is going on, instead of 'normal' (e.g. 'sad' for a dead link). */
+  resting?: FaceExpression
 }
 
 const TYPING_FIELDS = ['email', 'password']
@@ -53,7 +55,7 @@ function expressionFor(state: WatchedForm): FaceExpression {
   if (focus === 'password') return passwordVisible ? 'wink-right' : 'asleep'
   if (focus === 'email') return email === '' ? 'curious' : emailValid ? 'smiling' : 'focused'
   if (email !== '' && !emailValid) return 'confused'
-  return 'normal'
+  return state.resting ?? 'normal'
 }
 
 /**
@@ -116,10 +118,6 @@ export function WatchingFace({
   useEffect(() => {
     if (failures > 0) void layerRef.current?.react('shake')
   }, [failures, layerRef])
-
-  useEffect(() => {
-    if (state.succeeded) void layerRef.current?.react('nod')
-  }, [state.succeeded, layerRef])
 
   const leanX = length !== null ? (Math.min(length, TEXT_SPAN) / TEXT_SPAN - 0.5) * 2 * LEAN_PX : 0
   // Looks down at the text it's reading and at a message under the button;

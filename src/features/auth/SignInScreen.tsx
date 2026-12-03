@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { TwoFactorMethod } from '@shared/two-factor'
 import { signInSchema, validate, type FieldErrors } from '@shared/validation'
 import { authClient } from '@/lib/auth-client'
@@ -16,15 +16,12 @@ import { TwoFactorChallenge } from './TwoFactorChallenge'
 
 export function SignInScreen({
   error: earlierError,
-  notice,
   onNavigate,
   email,
   onEmailChange,
 }: ScreenProps & {
   /** An error from before this screen, e.g. a cancelled Google sign-in. */
   error?: string
-  /** Good news from before this screen, e.g. a password was reset. */
-  notice?: ReactNode
 }) {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   // Fields are checked from the first submit on, then on every change, so a
@@ -105,7 +102,6 @@ export function SignInScreen({
         <h1 className={styles.heading}>Sign in to your account</h1>
       </header>
 
-      {notice}
 
       <form
         {...watched.formProps}

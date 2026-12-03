@@ -10,15 +10,9 @@ import styles from './AuthScreen.module.css'
 import { faceFor } from './face/face-links'
 import { useWatchedForm } from './face/useWatchedForm'
 import { WatchingFace } from './face/WatchingFace'
+import { passwordHint } from './password-hint'
 import type { ScreenProps } from './screen-props'
 import { SocialButtons } from './SocialButtons'
-
-/** Counts along as the password is typed, so the minimum is no surprise. */
-function passwordHint(length: number) {
-  if (length === 0) return `At least ${PASSWORD_MIN_LENGTH} characters.`
-  if (length < PASSWORD_MIN_LENGTH) return `${PASSWORD_MIN_LENGTH - length} more to go.`
-  return 'Long enough.'
-}
 
 export function SignUpScreen({ onNavigate, email, onEmailChange }: ScreenProps) {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
@@ -68,7 +62,7 @@ export function SignUpScreen({ onNavigate, email, onEmailChange }: ScreenProps) 
     // The same answer whether or not the address already has an account
     // (Better-Auth fakes the success), so no one can probe for accounts here.
     setSentTo(email)
-    watched.succeed()
+    void watched.succeed()
   }
 
   function useDifferentEmail() {

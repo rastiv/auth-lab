@@ -12,7 +12,7 @@ import {
 import type { Flow } from './FlowDiagram'
 
 /** The signed-out screens; each has a form on the right and a flow on the left. */
-export type Screen = 'sign-in' | 'sign-up' | 'forgot-password' | 'magic-link'
+export type Screen = 'sign-in' | 'sign-up' | 'forgot-password' | 'reset-password' | 'magic-link'
 
 // What the server really does, step by step. Keep in sync with worker/auth.ts.
 export const FLOWS: Record<Screen, Flow> = {
@@ -78,7 +78,6 @@ export const FLOWS: Record<Screen, Flow> = {
       },
     ],
   },
-  // Placeholders until these screens are redesigned.
   'forgot-password': {
     title: 'Resetting a password',
     subtitle: 'What happens when you ask for a reset link, and after you use it.',
@@ -110,6 +109,38 @@ export const FLOWS: Record<Screen, Flow> = {
       },
     ],
   },
+  'reset-password': {
+    title: 'Choosing a new password',
+    subtitle: 'What happens on the server when you save it.',
+    steps: [
+      {
+        icon: KeyRound,
+        title: 'Link checked',
+        caption: 'Its token is hashed and looked up. Expired or used links stop here.',
+      },
+      {
+        icon: ScanSearch,
+        title: 'Breach check',
+        caption: 'Passwords leaked in known breaches are refused. Only 5 characters of a hash leave.',
+      },
+      {
+        icon: LockKeyhole,
+        title: 'Password hashed',
+        caption: 'Stored as a PBKDF2 hash, and the link is used up.',
+      },
+      {
+        icon: LogOut,
+        title: 'Signed out everywhere',
+        caption: 'Every session ends, in case someone else knew the old password.',
+      },
+      {
+        icon: MailCheck,
+        title: 'Email that it changed',
+        caption: "So you'd know at once if it wasn't you.",
+      },
+    ],
+  },
+  // A placeholder until this screen is redesigned.
   'magic-link': {
     title: 'Signing in with a link',
     subtitle: 'Explanation coming soon.',

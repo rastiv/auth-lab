@@ -36,6 +36,12 @@
   position: relative;
 }
 
+/* A form without the (usually invisible) captcha between field and button:
+   room for the button, so the hint above doesn't sit on it. */
+.submitSpaced {
+  margin-top: 0.75rem;
+}
+
 .social {
   display: grid;
   grid-template-columns: 1fr 1fr;

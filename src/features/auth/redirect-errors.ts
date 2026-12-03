@@ -1,5 +1,4 @@
-export const LINK_ERROR_MESSAGE =
-  'This link is invalid, expired, or already used. Request a new one.'
+const LINK_ERROR_MESSAGE = 'This link is invalid, expired, or already used. Request a new one.'
 
 const ERROR_MESSAGES: Record<string, string> = {
   INVALID_TOKEN: LINK_ERROR_MESSAGE,

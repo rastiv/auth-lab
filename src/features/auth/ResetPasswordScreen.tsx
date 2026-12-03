@@ -1,39 +1,159 @@
 import { useState, type FormEvent } from 'react'
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@shared/password-policy'
+import { PASSWORD_MIN_LENGTH } from '@shared/password-policy'
+import { resetPasswordSchema, validate, type FieldErrors } from '@shared/validation'
 import { authClient } from '@/lib/auth-client'
-import { LINK_ERROR_MESSAGE } from './redirect-errors'
+import { Button, LinkButton } from '@/ui/Button'
+import { PasswordField } from '@/ui/TextField'
+import { Toast } from '@/ui/Toast'
+import styles from './AuthScreen.module.css'
+import { faceFor } from './face/face-links'
+import { useWatchedForm } from './face/useWatchedForm'
+import { WatchingFace } from './face/WatchingFace'
+import { passwordHint } from './password-hint'
+import type { ScreenProps } from './screen-props'
 
-/** Where a password reset link lands (/reset-password?token=…). */
-export function ResetPasswordScreen({ token, onDone }: { token: string; onDone: () => void }) {
-  const [error, setError] = useState<string>()
+/**
+ * Where a password reset link lands. `token` is null when Better-Auth already
+ * found the link dead (/reset-password?error=INVALID_TOKEN). No bot check
+ * here: without a valid token the server stops before any hashing, and the
+ * token is the proof.
+ */
+export function ResetPasswordScreen({
+  token,
+  onDone,
+  onNavigate,
+  email,
+  onEmailChange,
+}: ScreenProps & { token: string | null; onDone: () => void }) {
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  // As on sign-up: checked from the first submit on, then on every change.
+  const [checking, setChecking] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  // Also when the link expires while the new password is being typed.
+  const [linkDead, setLinkDead] = useState(token === null)
+  const [changed, setChanged] = useState(false)
+  const watched = useWatchedForm(email, onEmailChange, linkDead ? 'sad' : undefined)
+
+  /** While typing (`live`), the hint counts down instead of an error, as on sign-up. */
+  function check(form: HTMLFormElement, { live = false } = {}) {
+    const errors = validate(resetPasswordSchema, Object.fromEntries(new FormData(form)))
+    if (live) delete errors.password
+    setFieldErrors(errors)
+    return errors
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setChecking(true)
+    if (Object.keys(check(event.currentTarget)).length > 0) {
+      watched.fail()
+      const field = event.currentTarget.elements.namedItem('password')
+      if (field instanceof HTMLInputElement) field.focus()
+      return
+    }
+    if (!token) return setLinkDead(true)
+    setSubmitting(true)
     const { error } = await authClient.resetPassword({
       newPassword: String(new FormData(event.currentTarget).get('password')),
       token,
     })
-    if (!error) onDone()
-    else setError(error.code === 'INVALID_TOKEN' ? LINK_ERROR_MESSAGE : error.message)
+    setSubmitting(false)
+    // Expired or used up since the page opened: same screen as a dead link.
+    if (error?.code === 'INVALID_TOKEN') return setLinkDead(true)
+    if (error) return watched.serverError(error.message ?? 'Could not save it. Try again.')
+    setChanged(true)
+    void watched.succeed()
+    onDone()
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h2>Choose a new password</h2>
-      <input
-        name="password"
-        type="password"
-        placeholder="New password"
-        autoComplete="new-password"
-        minLength={PASSWORD_MIN_LENGTH}
-        maxLength={PASSWORD_MAX_LENGTH}
-        required
-      />
-      <button type="submit">Set new password</button>
-      {error && <p role="alert">{error}</p>}
-      <p>
-        <a href="/">Back to sign in</a>
-      </p>
-    </form>
+    <div className={styles.screen} {...watched.screenProps}>
+      <header className={styles.header}>
+        <WatchingFace {...watched.faceProps} />
+        <h1 className={styles.heading}>
+          {changed
+            ? 'Password changed'
+            : linkDead
+              ? 'This link no longer works'
+              : 'Choose a new password'}
+        </h1>
+        {!changed && !linkDead && (
+          <p className={styles.lead}>
+            Once it's saved, every device signed in to your account is signed out.
+          </p>
+        )}
+      </header>
+
+      {changed ? (
+        <div className={styles.done} role="status">
+          <p>
+            Your password was changed
+            <br />
+            and every device was signed out.
+            <br />
+            Sign in with the new one.
+          </p>
+        </div>
+      ) : linkDead ? (
+        <div className={styles.done} role="status">
+          {/* Better-Auth deletes a used token, so "expired" and "used" look
+              the same from here: the text covers both. */}
+          <p>
+            A reset link works once, for 1 hour.
+            <br />
+            This one has expired or was already used.
+          </p>
+          <Button fullWidth onClick={() => onNavigate('forgot-password')}>
+            Send me a new link
+          </Button>
+        </div>
+      ) : (
+        <form
+          {...watched.formProps}
+          className={styles.form}
+          onSubmit={handleSubmit}
+          onChange={(event) => {
+            watched.edited()
+            if (checking) check(event.currentTarget, { live: true })
+          }}
+          noValidate
+        >
+          <PasswordField
+            {...watched.passwordProps}
+            label="New password"
+            name="password"
+            autoComplete="new-password"
+            placeholder="Choose a new password"
+            error={fieldErrors.password}
+            hint={passwordHint(watched.passwordLength)}
+            hintOk={watched.passwordLength >= PASSWORD_MIN_LENGTH}
+            required
+          />
+          {/* The toast drops down from the button, under it. */}
+          <div className={`${styles.submit} ${styles.submitSpaced}`}>
+            <Button type="submit" fullWidth disabled={submitting}>
+              {submitting ? 'Saving…' : 'Save new password'}
+            </Button>
+            {watched.toast && (
+              <Toast
+                key={watched.toast.id}
+                message={watched.toast.message}
+                {...watched.toastProps}
+              />
+            )}
+          </div>
+        </form>
+      )}
+
+      <div className={styles.alternatives}>
+        <p>
+          {/* "Remembered it?" makes no sense once a new password is set. */}
+          {!changed && 'Remembered it? '}
+          <LinkButton {...faceFor('smiling')} onClick={() => onNavigate('sign-in')}>
+            Back to sign in
+          </LinkButton>
+        </p>
+      </div>
+    </div>
   )
 }

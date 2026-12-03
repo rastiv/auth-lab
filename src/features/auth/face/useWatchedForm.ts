@@ -1,4 +1,4 @@
-import type { Face } from 'morphico'
+import type { Face, FaceExpression } from 'morphico'
 import { useRef, useState, type ChangeEvent, type FocusEvent, type PointerEvent } from 'react'
 import { email as emailSchema } from '@shared/validation'
 import type { WatchedForm } from './WatchingFace'
@@ -14,8 +14,13 @@ function fieldOf(target: EventTarget) {
  * Everything the face watches on a screen with an email and a password:
  * spread the returned props on the screen, the form, the two fields and the
  * face. The email lives with the caller (shared by the signed-out screens).
+ * `resting` replaces the face's 'normal' when nothing else is going on.
  */
-export function useWatchedForm(email: string, setEmail: (email: string) => void) {
+export function useWatchedForm(
+  email: string,
+  setEmail: (email: string) => void,
+  resting?: FaceExpression,
+) {
   const formRef = useRef<HTMLFormElement>(null)
   const [focus, setFocus] = useState<string | null>(null)
   const [passwordVisible, setPasswordVisible] = useState(false)
@@ -45,6 +50,7 @@ export function useWatchedForm(email: string, setEmail: (email: string) => void)
     hovered,
     alarmed,
     toast: toastElement,
+    resting,
   }
 
   return {
@@ -73,8 +79,11 @@ export function useWatchedForm(email: string, setEmail: (email: string) => void)
         setAlarmed(false)
       },
     },
-    /** A submit worked: the face is happy and nods. */
-    succeed: () => setSucceeded(true),
+    /** A submit worked: the face is happy and nods (resolves once it has). */
+    async succeed() {
+      setSucceeded(true)
+      await faceRef.current?.react('nod')
+    },
     /** Back to an empty form, e.g. to try another email after a success. */
     retry() {
       setSucceeded(false)
