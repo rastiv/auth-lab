@@ -10,7 +10,13 @@ const params = new URLSearchParams(window.location.search)
 // own screen explains a dead link, so that error isn't a sign-in error.
 const resetLink =
   window.location.pathname === '/reset-password' ? { token: params.get('token') } : undefined
-const errorMessage = resetLink ? undefined : redirectErrorMessage(params)
+// A sign-in link that failed (expired, used) lands on /magic-link?error=…,
+// and its own screen explains it. Nothing secret in that address, so it goes
+// at once: a reload shouldn't show the error again.
+const magicLinkError =
+  window.location.pathname === '/magic-link' ? (params.get('error') ?? undefined) : undefined
+if (window.location.pathname === '/magic-link') window.history.replaceState(null, '', '/')
+const errorMessage = resetLink || magicLinkError ? undefined : redirectErrorMessage(params)
 
 /** Picks what to show: the account, or the signed-out screens. */
 function App() {
@@ -29,6 +35,7 @@ function App() {
   return (
     <SignedOut
       error={errorMessage}
+      magicLinkError={magicLinkError}
       resetLink={resetLink}
       // The server just revoked every session, but /reset-password isn't one
       // of the paths that make useSession refetch on its own.

@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { LinkButton } from '@/ui/Button'
 import { ForgotPasswordScreen } from './ForgotPasswordScreen'
 import { AuthLayout } from './layout/AuthLayout'
 import { FLOWS, type Screen } from './layout/flows'
@@ -16,11 +15,14 @@ function leaveResetAddress() {
 /** The signed-out screens: one form on the right, its flow on the left. */
 export function SignedOut({
   error,
+  magicLinkError,
   resetLink,
   onPasswordReset,
   onLeaveReset,
 }: {
   error?: string
+  /** A sign-in link that failed (e.g. expired) came back with this code. */
+  magicLinkError?: string
   /** Opened from a password reset email; `token` is null if the link is dead. */
   resetLink?: { token: string | null }
   /** The new password is saved (and every session revoked). */
@@ -28,7 +30,9 @@ export function SignedOut({
   /** Moved on from the reset screen to another one. */
   onLeaveReset: () => void
 }) {
-  const [screen, setScreen] = useState<Screen>(resetLink ? 'reset-password' : 'sign-in')
+  const [screen, setScreen] = useState<Screen>(
+    resetLink ? 'reset-password' : magicLinkError ? 'magic-link' : 'sign-in',
+  )
   const [email, setEmail] = useState('')
 
   function navigate(next: Screen) {
@@ -61,10 +65,7 @@ export function SignedOut({
           }}
         />
       ) : (
-        <div className="legacy">
-          <MagicLinkScreen />
-          <LinkButton onClick={() => setScreen('sign-in')}>Back to sign in</LinkButton>
-        </div>
+        <MagicLinkScreen {...shared} error={magicLinkError} />
       )}
     </AuthLayout>
   )

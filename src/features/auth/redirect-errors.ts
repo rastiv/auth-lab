@@ -13,6 +13,9 @@ const ERROR_MESSAGES: Record<string, string> = {
  */
 export function redirectErrorMessage(params: URLSearchParams): string | undefined {
   const code = params.get('error')
-  if (!code) return undefined
+  return code ? errorMessageFor(code) : undefined
+}
+
+export function errorMessageFor(code: string): string {
   return ERROR_MESSAGES[code] ?? `Sign-in failed (${code}). Please try again.`
 }

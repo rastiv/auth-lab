@@ -140,10 +140,35 @@ export const FLOWS: Record<Screen, Flow> = {
       },
     ],
   },
-  // A placeholder until this screen is redesigned.
   'magic-link': {
     title: 'Signing in with a link',
-    subtitle: 'Explanation coming soon.',
-    steps: [],
+    subtitle: 'What happens when you ask for a link, and when you open it.',
+    steps: [
+      {
+        icon: Mail,
+        title: 'Your email',
+        caption: 'Every address gets a link. No account yet? Opening it creates one.',
+      },
+      {
+        icon: ShieldCheck,
+        title: 'Bot check',
+        caption: 'Cloudflare Turnstile keeps bots from flooding inboxes with sign-in links.',
+      },
+      {
+        icon: KeyRound,
+        title: 'One-time link',
+        caption: 'A random token, stored only as a hash. Works once, for 5 minutes.',
+      },
+      {
+        icon: MailCheck,
+        title: 'Opened from your inbox',
+        caption: 'That is the whole check: no password, and no two-factor code.',
+      },
+      {
+        icon: Cookie,
+        title: 'Session cookie',
+        caption: 'HttpOnly, so scripts on the page can never read it.',
+      },
+    ],
   },
 }

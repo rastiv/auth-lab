@@ -34,6 +34,8 @@ export const signUpSchema = z.object({ email, password: newPassword })
 
 export const forgotPasswordSchema = z.object({ email })
 
+export const magicLinkSchema = z.object({ email })
+
 export const resetPasswordSchema = z.object({ password: newPassword })
 
 /** The first message for each field, e.g. { email: 'Enter your email address.' }. */
