@@ -27,7 +27,7 @@ import { hasAuthenticatorApp } from "./two-factor";
 function notifyPasswordChanged(email: string) {
   // After the response, and a failed notification must not fail the change.
   waitUntil(
-    sendEmail({ to: email, ...passwordChangedEmail(env.BETTER_AUTH_URL) }).catch(console.error),
+    sendEmail({ to: email, ...passwordChangedEmail(email) }).catch(console.error),
   );
 }
 
@@ -47,13 +47,13 @@ export const auth = betterAuth({
     // Better-Auth runs this in the background (see backgroundTasks), so known
     // and unknown addresses get the same response in the same time.
     sendResetPassword: async ({ user, url }) => {
-      await sendEmail({ to: user.email, ...resetPasswordEmail(url) });
+      await sendEmail({ to: user.email, ...resetPasswordEmail(url, user.email) });
     },
     // A taken address gets the same "check your inbox" answer as a new one;
     // its owner gets a note instead of a link. Runs in the background, so the
     // response takes the same time either way.
     onExistingUserSignUp: async ({ user }) => {
-      await sendEmail({ to: user.email, ...existingAccountEmail(env.BETTER_AUTH_URL) });
+      await sendEmail({ to: user.email, ...existingAccountEmail(user.email) });
     },
     // A reset usually means the password may be compromised: sign out everywhere.
     revokeSessionsOnPasswordReset: true,
@@ -115,7 +115,7 @@ export const auth = betterAuth({
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
-      await sendEmail({ to: user.email, ...verificationEmail(url) });
+      await sendEmail({ to: user.email, ...verificationEmail(url, user.email) });
     },
   },
   plugins: [
@@ -170,7 +170,7 @@ export const auth = betterAuth({
       // Awaited (unlike verification emails): the response is the same for
       // known and unknown addresses, so its timing reveals nothing.
       sendMagicLink: async ({ email, url }) => {
-        await sendEmail({ to: email, ...magicLinkEmail(url) });
+        await sendEmail({ to: email, ...magicLinkEmail(url, email) });
       },
     }),
     // Must stay after twoFactor: see worker/auth-events.ts.

@@ -1,4 +1,4 @@
-import { env, waitUntil } from "cloudflare:workers";
+import { waitUntil } from "cloudflare:workers";
 import type { createAuthMiddleware } from "better-auth/api";
 import { and, eq, lt } from "drizzle-orm";
 import { METHOD_LABELS } from "../shared/auth-events";
@@ -55,7 +55,7 @@ export function rememberDevice(
     const place = [city, country].filter(Boolean).join(", ");
     await sendEmail({
       to: user.email,
-      ...newDeviceEmail(env.BETTER_AUTH_URL, {
+      ...newDeviceEmail({
         method: METHOD_LABELS[method] ?? method,
         device,
         location: [place, network].filter(Boolean).join(" · "),

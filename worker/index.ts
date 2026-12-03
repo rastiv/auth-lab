@@ -100,6 +100,13 @@ const app = new Hono<{ Bindings: Env }>()
     if (!user) return c.json({ error: "INVALID_TOKEN" }, 404);
     return c.json({ email: user.email });
   })
+  // Development only: every email with sample data, to look at in a browser.
+  // In a production build this is a 404 and the previews aren't bundled in.
+  .get("/dev/emails/:name?", async (c) => {
+    if (!import.meta.env.DEV) return c.notFound();
+    const { emailPreview } = await import("./email-preview");
+    return emailPreview(c.req.param("name"), c.req.query("format") === "text" ? "text" : "html");
+  })
   .all("/auth/*", (c) => auth.handler(c.req.raw));
 
 // Exported for the typed Hono RPC client (`hc<AppType>`) on the frontend.
