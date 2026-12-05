@@ -6,5 +6,23 @@ major = a change that breaks existing accounts or sign-in flows.
 
 ## Unreleased
 
+- New design for every signed-out screen: sign in, sign up, forgot password, reset password and magic link. Each
+  form sits next to a panel that explains, step by step, what happens behind it; light and dark theme; self-hosted
+  Open Sans (no requests to Google Fonts).
+- A face above each form watches what you type, reacts to links and errors, and nods when something succeeds.
+- Errors: field errors appear under the field without moving the layout; server errors drop down in a toast under
+  the submit button.
+- Password policy (NIST SP 800-63B rev. 4): at least 15 characters, at most 128, no composition rules, and every new
+  password is checked against known breaches (Have I Been Pwned, k-anonymity; if the check is down, setting the password fails rather than skipping it).
+  Existing shorter passwords still sign in.
+- Sign up asks only for email and password (no name field) and shows a live length hint; signing up with a taken
+  address emails that address's owner instead of revealing that the account exists.
+- The email address is shared across the signed-out screens, so it is typed once.
+- Reset password and magic link: an expired or used link gets its own "This link no longer works" screen with a way
+  to get a new one; a successful reset shows "Password changed" in place. The reset form carries a hidden username,
+  so password managers save the new password under the right account.
+- Forgot password and magic link answer the same for every address, so they don't reveal who has an account.
+- Emails: one shared, hand-written layout for all seven emails (logo, card, button, a "Didn't ask for this?" note,
+  plain-text fallback link); 2FA codes never appear in the inbox preview.
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this
   file has an entry for that version. Pull requests and pushes to `main` are checked but not deployed.

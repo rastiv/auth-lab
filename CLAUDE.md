@@ -31,15 +31,33 @@ Better-Auth's default `scrypt` falls back to pure JS on Workers and can exceed t
 
 Measured in production (2026-11-12): PBKDF2-SHA256 costs about 15 ms CPU per 100k iterations; sign-up/sign-in take 17-25 ms CPU in total. The free plan did not reject these requests (20 parallel sign-ins all succeeded), but that is observed behaviour, not a guarantee. Decision: stay on the free plan with 100k iterations (OWASP recommends 600k) and watch Workers Logs for exceeded-CPU errors. Moving to Workers Paid means raising `ITERATIONS` in `worker/password.ts` and adding rehash-on-login for existing hashes (not implemented yet).
 
-## Planned structure
+## Structure
 
 ```
-src/        React app
-worker/     Hono API + Better-Auth config + Drizzle schema/migrations
-shared/     Zod schemas and types used by both sides
+src/             React app, feature-based (decided 2026-12-01)
+  main.tsx       entry; /privacy and /terms are picked here (no router)
+  app/           App.tsx (reset link / account / signed-out screens), index.css (tokens, themes, fonts)
+  features/
+    auth/        everything before sign-in: screens, SignedOut, SocialButtons, TwoFactorChallenge
+      layout/    AuthLayout, FlowDiagram, flows.ts (the left-panel explanations)
+      face/      WatchingFace, useWatchedForm, face-links
+    account/     the signed-in page: AccountPage, SignInMethods, TwoFactorSetting, alerts, activity
+    legal/       privacy policy and terms
+  ui/            design system, built from scratch (CSS Modules)
+  lib/           auth-client, Turnstile
+  assets/fonts/  self-hosted Open Sans
+worker/          Hono API + Better-Auth config + Drizzle schema/migrations
+shared/          types, rules and Zod schemas used by both sides
 vite.config.ts
 wrangler.jsonc   D1 binding, routes for auth.rastiv.dev
 ```
+
+Rules for `src/`:
+- Files stay flat inside a feature; a subfolder only for a group of files that belong together (`layout/`, `face/`), never one folder per screen.
+- A feature imports only from `ui/`, `lib/` and `shared/`, never from another feature; only `app/` puts features together. Something two features need moves to `ui/` (or `shared/` if the server needs it too).
+- Imports across folders use the aliases `@/…` (src) and `@shared/…` (tsconfig.app.json + vite.config.ts); within a feature they stay relative, so a feature moves as one piece.
+- No barrel `index.ts` files: import the file itself.
+- `worker/` keeps its own flat layout and relative imports.
 
 A pnpm-workspace monorepo was deliberately rejected: there is a single deployable, so it would add config without benefit.
 

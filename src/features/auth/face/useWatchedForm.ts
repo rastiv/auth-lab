@@ -1,0 +1,128 @@
+import type { Face, FaceExpression } from 'morphico'
+import { useRef, useState, type ChangeEvent, type FocusEvent, type PointerEvent } from 'react'
+import { email as emailSchema } from '@shared/validation'
+import type { WatchedForm } from './WatchingFace'
+
+/** The `data-field` around a focused input or its button, e.g. "password". */
+function fieldOf(target: EventTarget) {
+  return target instanceof HTMLElement
+    ? (target.closest<HTMLElement>('[data-field]')?.dataset.field ?? null)
+    : null
+}
+
+/**
+ * Everything the face watches on a screen with an email and a password:
+ * spread the returned props on the screen, the form, the two fields and the
+ * face. The email lives with the caller (shared by the signed-out screens).
+ * `resting` replaces the face's 'normal' when nothing else is going on.
+ */
+export function useWatchedForm(
+  email: string,
+  setEmail: (email: string) => void,
+  resting?: FaceExpression,
+) {
+  const formRef = useRef<HTMLFormElement>(null)
+  const [focus, setFocus] = useState<string | null>(null)
+  const [passwordVisible, setPasswordVisible] = useState(false)
+  // Only the length: the face never needs the password itself.
+  const [passwordLength, setPasswordLength] = useState(0)
+  const [failed, setFailed] = useState(false)
+  const [failures, setFailures] = useState(0)
+  const [succeeded, setSucceeded] = useState(false)
+  const [hovered, setHovered] = useState<HTMLElement | null>(null)
+  // A server error: the face worries and shakes its head, then the toast
+  // drops down under the submit button and the face looks at it until it's
+  // gone (or you type again).
+  const faceRef = useRef<Face | null>(null)
+  const [alarmed, setAlarmed] = useState(false)
+  const [toast, setToast] = useState<{ id: number; message: string } | null>(null)
+  const [toastElement, setToastElement] = useState<HTMLElement | null>(null)
+  const toastCount = useRef(0)
+
+  const state: WatchedForm = {
+    focus,
+    email,
+    emailValid: emailSchema.safeParse(email).success,
+    passwordVisible,
+    passwordLength,
+    failed,
+    succeeded,
+    hovered,
+    alarmed,
+    toast: toastElement,
+    resting,
+  }
+
+  return {
+    email,
+    passwordLength,
+    /** A submit failed: the face is disappointed and shakes its head. */
+    fail() {
+      setFailed(true)
+      setFailures((count) => count + 1)
+    },
+    /**
+     * The server said no: the face worries and shakes its head, and only then
+     * the message drops in (a new one replaces the last).
+     */
+    async serverError(message: string) {
+      setAlarmed(true)
+      setToast(null)
+      await faceRef.current?.react('shake')
+      setToast({ id: ++toastCount.current, message })
+    },
+    toast,
+    toastProps: {
+      ref: setToastElement,
+      onHidden() {
+        setToast(null)
+        setAlarmed(false)
+      },
+    },
+    /** A submit worked: the face is happy and nods (resolves once it has). */
+    async succeed() {
+      setSucceeded(true)
+      await faceRef.current?.react('nod')
+    },
+    /** Back to an empty form, e.g. to try another email after a success. */
+    retry() {
+      setSucceeded(false)
+      setEmail('')
+      // The form was gone, and a removed field sends no blur.
+      setFocus(null)
+      setPasswordLength(0)
+      setPasswordVisible(false)
+    },
+    /** Typing again: the disappointment (and the worry) is over. */
+    edited() {
+      setFailed(false)
+      setAlarmed(false)
+    },
+    screenProps: {
+      onPointerOver(event: PointerEvent<HTMLElement>) {
+        // A tap is not a hover: on touch screens the face would stay stuck on a link.
+        if (event.pointerType === 'touch' || !(event.target instanceof Element)) return
+        setHovered(event.target.closest<HTMLElement>('[data-face]'))
+      },
+      onPointerLeave: () => setHovered(null),
+    },
+    formProps: {
+      ref: formRef,
+      onFocus: (event: FocusEvent<HTMLFormElement>) => setFocus(fieldOf(event.target)),
+      onBlur(event: FocusEvent<HTMLFormElement>) {
+        // Moving within the form is handled by the next onFocus.
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocus(null)
+      },
+    },
+    emailProps: {
+      value: email,
+      onChange: (event: ChangeEvent<HTMLInputElement>) => setEmail(event.target.value),
+    },
+    passwordProps: {
+      onChange: (event: ChangeEvent<HTMLInputElement>) =>
+        setPasswordLength(event.target.value.length),
+      onVisibleChange: setPasswordVisible,
+    },
+    faceProps: { form: formRef, state, failures, faceRef },
+  }
+}

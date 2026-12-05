@@ -1,4 +1,4 @@
-import { AUTH_EVENT_RETENTION_DAYS } from '../shared/auth-events'
+import { AUTH_EVENT_RETENTION_DAYS } from '@shared/auth-events'
 
 const CONTACT_EMAIL = 'rastiv.bg@gmail.com'
 
@@ -6,7 +6,7 @@ export function PrivacyPolicy() {
   return (
     <main>
       <h1>Privacy policy</h1>
-      <p>Last updated: 23 November 2026</p>
+      <p>Last updated: 30 November 2026</p>
       <p>
         auth-lab is an open-source reference implementation of modern authentication by Raycho
         Ivanov. Every sign-in method runs for real, and the trade-offs behind each one are
@@ -70,6 +70,11 @@ export function PrivacyPolicy() {
         </li>
         <li>
           <strong>Google and GitHub:</strong> only if you choose to sign in with them.
+        </li>
+        <li>
+          <strong>Have I Been Pwned:</strong> when you choose a password, we check that it hasn't
+          leaked in a known data breach. Only the first 5 characters of its SHA-1 hash are sent:
+          never the password itself, and nothing that identifies you.
         </li>
       </ul>
 

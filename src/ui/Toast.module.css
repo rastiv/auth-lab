@@ -1,0 +1,118 @@
+/* Under what its (positioned) parent wraps, as wide as it. */
+.toast {
+  --toast-border: color-mix(in srgb, var(--color-danger) 30%, transparent);
+
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 0.75rem);
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.625rem 0.875rem 0.75rem;
+  border: 1px solid var(--toast-border);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--color-danger);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  transform-origin: top center;
+  animation: drop-in 380ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+
+/* The tip pointing up at the button: a turned square showing two borders. */
+.toast::before {
+  position: absolute;
+  top: -0.375rem;
+  left: 50%;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-top: 1px solid var(--toast-border);
+  border-left: 1px solid var(--toast-border);
+  background: inherit;
+  content: '';
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.leaving {
+  animation: lift-out 240ms ease-in both;
+}
+
+.icon {
+  flex-shrink: 0;
+  margin-top: 0.0625rem;
+}
+
+/* The toast's inside, rounded like it: clips the time line to its corners
+   (the toast itself can't clip, or its tip would be cut off). */
+.timeTrack {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: calc(var(--radius-md) - 1px);
+  pointer-events: none;
+}
+
+/* Time left, along the whole bottom edge: shrinks to nothing, then the toast
+   leaves. Hover pauses it. */
+.timeLeft {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: currentColor;
+  opacity: 0.35;
+  transform-origin: left;
+  animation: time-left var(--toast-duration) linear forwards;
+}
+
+.toast:hover .timeLeft {
+  animation-play-state: paused;
+}
+
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.75rem) scale(0.96);
+  }
+}
+
+@keyframes lift-out {
+  to {
+    opacity: 0;
+    transform: translateY(-0.75rem) scale(0.96);
+  }
+}
+
+@keyframes time-left {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Only a fade for the toast itself (the time line is information, not
+   decoration, so it keeps going). */
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation-name: fade-in;
+  }
+
+  .leaving {
+    animation-name: fade-out;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}

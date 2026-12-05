@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { emailLayout, escapeHtml, paragraph } from "./email-layout";
 
 type Email = { to: string; subject: string; text: string; html: string };
 
@@ -23,59 +24,167 @@ export async function sendEmail(email: Email): Promise<void> {
   }
 }
 
-export function verificationEmail(url: string): Omit<Email, "to"> {
-  return {
-    subject: "Verify your email for auth-lab",
-    text: `Confirm your email address by opening this link:\n${url}\n\nThe link expires in 1 hour. If you didn't sign up, ignore this email.`,
-    html: `<p>Confirm your email address:</p><p><a href="${escapeHtml(url)}">Verify email</a></p><p>The link expires in 1 hour. If you didn't sign up, ignore this email.</p>`,
-  };
-}
+// Every email has an HTML version (emailLayout) and a plain-text one with the
+// same words, for text-only mail apps and spam filters that compare them.
 
-export function magicLinkEmail(url: string): Omit<Email, "to"> {
+export function verificationEmail(url: string, email: string): Omit<Email, "to"> {
+  const subject = "Confirm your email for auth-lab";
   return {
-    subject: "Your sign-in link for auth-lab",
-    text: `Sign in to auth-lab by opening this link:
+    subject,
+    text: `Confirm that ${email} is yours to finish creating your auth-lab account:
 ${url}
 
-The link works once and expires in 5 minutes. If you didn't request it, ignore this email.`,
-    html: `<p>Sign in to auth-lab:</p><p><a href="${escapeHtml(url)}">Sign in</a></p><p>The link works once and expires in 5 minutes. If you didn't request it, ignore this email.</p>`,
+The link works for 1 hour, and you're signed in once it's opened.
+
+Didn't sign up? Ignore this email. Whoever did can't sign in without this link.`,
+    html: emailLayout({
+      subject,
+      preheader: "One click to finish creating your account. The link works for 1 hour.",
+      heading: "Confirm your email",
+      body: paragraph(
+        `Confirm that <strong>${escapeHtml(email)}</strong> is yours to finish creating your auth-lab account.`,
+      ),
+      action: { label: "Confirm my email", url },
+      note: "The link works for 1 hour, and you're signed in once it's opened.",
+      aside: {
+        title: "Didn't sign up?",
+        html: "Ignore this email. Whoever did can't sign in without this link.",
+      },
+    }),
   };
 }
 
-export function resetPasswordEmail(url: string): Omit<Email, "to"> {
+export function magicLinkEmail(url: string, email: string): Omit<Email, "to"> {
+  const subject = "Your sign-in link for auth-lab";
   return {
-    subject: "Reset your auth-lab password",
-    text: `Choose a new password by opening this link:
+    subject,
+    text: `Sign in to auth-lab as ${email} by opening this link:
 ${url}
 
-The link works once and expires in 1 hour. If you didn't request it, ignore this email: your password stays the same.`,
-    html: `<p>Choose a new password for auth-lab:</p><p><a href="${escapeHtml(url)}">Reset password</a></p><p>The link works once and expires in 1 hour. If you didn't request it, ignore this email: your password stays the same.</p>`,
+The link works once, for 5 minutes.
+
+Didn't ask for this? Ignore this email. No one can sign in without opening the link.`,
+    html: emailLayout({
+      subject,
+      preheader: "Sign in with one click. The link works once, for 5 minutes.",
+      heading: "Sign in to auth-lab",
+      body: paragraph(
+        `Use the button below to sign in as <strong>${escapeHtml(email)}</strong>. No password needed.`,
+      ),
+      action: { label: "Sign in", url },
+      note: "The link works once, for 5 minutes.",
+      aside: {
+        title: "Didn't ask for this?",
+        html: "Ignore this email. No one can sign in without opening the link.",
+      },
+    }),
   };
 }
 
-// The code stays out of the subject, so it doesn't show on a lock screen.
+export function resetPasswordEmail(url: string, email: string): Omit<Email, "to"> {
+  const subject = "Reset your auth-lab password";
+  return {
+    subject,
+    text: `We got a request to reset the password for ${email}. Choose a new one by opening this link:
+${url}
+
+The link works once, for 1 hour.
+
+Didn't ask for this? Ignore this email. Your password stays the same, and the link expires on its own.`,
+    html: emailLayout({
+      subject,
+      preheader: "Choose a new password. The link works once, for 1 hour.",
+      heading: "Reset your password",
+      body: paragraph(
+        `We got a request to reset the password for <strong>${escapeHtml(email)}</strong>. If it was you, choose a new one:`,
+      ),
+      action: { label: "Choose a new password", url },
+      note: "The link works once, for 1 hour.",
+      aside: {
+        title: "Didn't ask for this?",
+        html: "Ignore this email. Your password stays the same, and the link expires on its own.",
+      },
+    }),
+  };
+}
+
+// The code stays out of the subject and the preheader, so it doesn't show on
+// a lock screen or in the inbox list.
 export function twoFactorCodeEmail(code: string): Omit<Email, "to"> {
+  const subject = "Your auth-lab sign-in code";
   return {
-    subject: "Your auth-lab sign-in code",
+    subject,
     text: `Your sign-in code is ${code}
 
-It works once and expires in 5 minutes.
+It works once, for 5 minutes.
 
-This email means someone just entered your password. If it wasn't you, change your password right away.`,
-    html: `<p>Your sign-in code is</p><p style="font-size:24px;letter-spacing:4px"><strong>${escapeHtml(code)}</strong></p><p>It works once and expires in 5 minutes.</p><p>This email means someone just entered your password. <strong>If it wasn't you</strong>, change your password right away.</p>`,
+Wasn't you? This email means someone just entered your password. Change it right away.`,
+    html: emailLayout({
+      subject,
+      preheader: "Enter it on the sign-in page. It works once, for 5 minutes.",
+      heading: "Your sign-in code",
+      body: paragraph("Enter this code on the sign-in page to finish signing in:"),
+      code,
+      note: "It works once, for 5 minutes.",
+      aside: {
+        title: "Wasn't you?",
+        html: "This email means someone just entered your password. Change it right away.",
+      },
+    }),
   };
 }
 
 // Sent after both a change and a reset (which also covers setting a first password).
-export function passwordChangedEmail(appUrl: string): Omit<Email, "to"> {
+export function passwordChangedEmail(email: string): Omit<Email, "to"> {
+  const subject = "Your auth-lab password was changed";
+  const appUrl = env.BETTER_AUTH_URL;
   return {
-    subject: "Your auth-lab password was changed",
-    text: `A new password was just set for your auth-lab account, and your other devices were signed out.
+    subject,
+    text: `A new password was just set for ${email}, and your other devices were signed out.
 
 If this was you, there's nothing to do.
 
-If it wasn't, someone may have access to your account: reset your password right away with "Forgot your password?" at ${appUrl}`,
-    html: `<p>A new password was just set for your auth-lab account, and your other devices were signed out.</p><p>If this was you, there's nothing to do.</p><p><strong>If it wasn't</strong>, someone may have access to your account: reset your password right away with "Forgot your password?" at <a href="${escapeHtml(appUrl)}">auth-lab</a>.</p>`,
+Wasn't you? Someone may have access to your account. Reset your password right away with "Forgot password?" at ${appUrl}`,
+    html: emailLayout({
+      subject,
+      preheader: "Your other devices were signed out. If this was you, there's nothing to do.",
+      heading: "Your password was changed",
+      body:
+        paragraph(
+          `A new password was just set for <strong>${escapeHtml(email)}</strong>, and your other devices were signed out.`,
+        ) + paragraph("If this was you, there's nothing to do."),
+      aside: {
+        title: "Wasn't you?",
+        html: `Someone may have access to your account. Reset your password right away with "Forgot password?" on the <a href="${escapeHtml(appUrl)}" target="_blank" style="color:inherit;">sign-in page</a>.`,
+      },
+    }),
+  };
+}
+
+// Sign-up answers "check your inbox" even for a taken address (so no one can
+// probe for accounts); this is what that inbox then gets instead of a
+// verification link.
+export function existingAccountEmail(email: string): Omit<Email, "to"> {
+  const subject = "You already have an auth-lab account";
+  const appUrl = env.BETTER_AUTH_URL;
+  return {
+    subject,
+    text: `Someone just tried to create an auth-lab account with ${email}, but this address already has one.
+
+If it was you, sign in at ${appUrl}. Forgot your password? Use "Forgot password?" there.
+
+Wasn't you? Ignore this email. Nothing was changed.`,
+    html: emailLayout({
+      subject,
+      preheader: "Someone tried to sign up with this address. Nothing was changed.",
+      heading: "You already have an account",
+      body: paragraph(
+        `Someone just tried to create an auth-lab account with <strong>${escapeHtml(email)}</strong>, but this address already has one. If it was you, just sign in:`,
+      ),
+      action: { label: "Sign in", url: appUrl },
+      note: 'Forgot your password? Use "Forgot password?" there.',
+      aside: { title: "Wasn't you?", html: "Ignore this email. Nothing was changed." },
+    }),
   };
 }
 
@@ -90,13 +199,15 @@ export type NewDeviceSignIn = {
   provider?: string;
 };
 
-export function newDeviceEmail(appUrl: string, signIn: NewDeviceSignIn): Omit<Email, "to"> {
+export function newDeviceEmail(signIn: NewDeviceSignIn): Omit<Email, "to"> {
+  const subject = `New sign-in to auth-lab from ${signIn.device}`;
+  const appUrl = env.BETTER_AUTH_URL;
   const when = `${new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: "UTC",
   }).format(signIn.when)} UTC`;
-  const details = [
+  const details: [string, string][] = [
     ["Device", signIn.device],
     ["Location (approximate)", signIn.location || "unknown"],
     ["Signed in with", signIn.method],
@@ -106,25 +217,36 @@ export function newDeviceEmail(appUrl: string, signIn: NewDeviceSignIn): Omit<Em
   const secure = signIn.provider
     ? `secure your ${signIn.provider} account`
     : "change your password";
-  const advice = (link: string) =>
-    `sign in at ${link}, ${secure}, and choose "Sign out everywhere else" under "Where you're signed in".`;
+  const advice = (site: string) =>
+    `Someone may have access to your account. Sign in at ${site}, ${secure}, and choose "Sign out everywhere else" under "Where you're signed in".`;
+  const alertsNote =
+    "You'll also get this after clearing cookies or in a private window. You can turn these emails off in your account.";
   return {
-    subject: `New sign-in to auth-lab from ${signIn.device}`,
+    subject,
     text: `Your auth-lab account was just signed in to from a browser it hasn't been used on before.
 
 ${details.map(([label, value]) => `${label}: ${value}`).join("\n")}
 
-If this was you, there's nothing to do. You'll also get this after clearing cookies or in a private window.
+If this was you, there's nothing to do. ${alertsNote}
 
-If it wasn't, someone may have access to your account: ${advice(appUrl)}`,
-    html: `<p>Your auth-lab account was just signed in to from a browser it hasn't been used on before.</p><p>${details.map(([label, value]) => `${label}: <strong>${escapeHtml(value)}</strong>`).join("<br>")}</p><p>If this was you, there's nothing to do. You'll also get this after clearing cookies or in a private window.</p><p><strong>If it wasn't</strong>, someone may have access to your account: ${advice(`<a href="${escapeHtml(appUrl)}">auth-lab</a>`)}</p>`,
+Wasn't you? ${advice(appUrl)}`,
+    html: emailLayout({
+      subject,
+      preheader: `${signIn.device}, ${signIn.location || "unknown location"}. If this was you, there's nothing to do.`,
+      heading: "New sign-in to your account",
+      body: paragraph(
+        "Your auth-lab account was just signed in to from a browser it hasn't been used on before.",
+      ),
+      details,
+      after:
+        paragraph("If this was you, there's nothing to do.") +
+        paragraph(alertsNote, { muted: true, size: 13 }),
+      aside: {
+        title: "Wasn't you?",
+        html: advice(
+          `<a href="${escapeHtml(appUrl)}" target="_blank" style="color:inherit;">auth-lab</a>`,
+        ),
+      },
+    }),
   };
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
 }

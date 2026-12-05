@@ -4,7 +4,7 @@ import {
   twoFactorClient,
 } from 'better-auth/client/plugins'
 import { createAuthClient } from 'better-auth/react'
-import { userFields } from '../../shared/user-fields'
+import { userFields } from '@shared/user-fields'
 
 // Same origin as the API, so no baseURL is needed.
 export const authClient = createAuthClient({

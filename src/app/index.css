@@ -1,0 +1,148 @@
+/* Open Sans (variable, 300-800), served from our own origin: loading it from
+   Google Fonts would send every visitor's IP address to Google. License:
+   src/assets/fonts/OFL.txt */
+@font-face {
+  font-family: 'Open Sans';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url('../assets/fonts/open-sans-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113,
+    U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Open Sans';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url('../assets/fonts/open-sans-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Design tokens. Components use only these, so a theme is just new values.
+   index.html sets data-theme before the first paint (light by default). */
+:root {
+  color-scheme: light;
+
+  --font-sans: 'Open Sans', system-ui, 'Segoe UI', Roboto, sans-serif;
+
+  --color-page: #ededf0;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f7f7f8;
+  --color-border: #e2e2e6;
+  --color-border-strong: #cfcfd6;
+  --color-text: #18181b;
+  --color-text-muted: #6b6b76;
+  --color-dot: #d9d9df;
+
+  --color-primary: #6d28d9;
+  --color-primary-hover: #5b21b6;
+  --color-on-primary: #ffffff;
+  --color-focus: rgb(109 40 217 / 35%);
+
+  --color-danger: #b42318;
+  --color-danger-surface: #fef3f2;
+  --color-success: #067647;
+  --color-success-surface: #ecfdf3;
+
+  --color-logo: #18181b;
+  --color-on-logo: #ffffff;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 4%), 0 4px 16px rgb(0 0 0 / 4%);
+  --shadow-control: 0 1px 2px rgb(0 0 0 / 5%);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-page: #09090b;
+  --color-surface: #141417;
+  --color-surface-muted: #101012;
+  --color-border: #27272c;
+  --color-border-strong: #3a3a41;
+  --color-text: #f4f4f5;
+  --color-text-muted: #a1a1aa;
+  --color-dot: #26262b;
+
+  --color-primary: #8b5cf6;
+  --color-primary-hover: #7c3aed;
+  --color-on-primary: #ffffff;
+  --color-focus: rgb(139 92 246 / 45%);
+
+  --color-danger: #fda29b;
+  --color-danger-surface: #3b1210;
+  --color-success: #75e0a7;
+  --color-success-surface: #0b2e1e;
+
+  --color-logo: #f4f4f5;
+  --color-on-logo: #141417;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 16px rgb(0 0 0 / 30%);
+  --shadow-control: none;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-page);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+/* Screens not redesigned yet. Temporary: removed once every screen uses the
+   new components. */
+.legacy-page {
+  max-width: 60rem;
+  padding: 2rem;
+}
+
+.legacy form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 20rem;
+  margin-bottom: 2rem;
+}
+
+.legacy h2 {
+  margin: 1.5rem 0 0.5rem;
+}
+
+.legacy p {
+  margin: 0.5rem 0;
+}

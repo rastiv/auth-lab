@@ -1,0 +1,88 @@
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.heading {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+/* A sentence under the heading saying what the form does. */
+.lead {
+  margin-top: -0.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* Small gap: each field already reserves room for its error under it. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+/* Anchors the error toast under the submit button. */
+.submit {
+  position: relative;
+}
+
+/* A form without the (usually invisible) captcha between field and button:
+   room for the button, so the hint above doesn't sit on it. */
+.submitSpaced {
+  margin-top: 0.75rem;
+}
+
+.social {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.alternatives {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.alternatives button {
+  color: var(--color-text);
+}
+
+.terms {
+  margin-top: 0.75rem;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.terms a {
+  color: var(--color-text);
+}
+
+/* In the form's place once it has done its job, e.g. "Check your inbox". */
+.done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.doneNote {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}

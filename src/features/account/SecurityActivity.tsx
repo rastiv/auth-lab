@@ -4,8 +4,8 @@ import {
   METHOD_LABELS,
   type ActiveSession,
   type AuthEvent,
-} from '../shared/auth-events'
-import { authClient } from './lib/auth-client'
+} from '@shared/auth-events'
+import { authClient } from '@/lib/auth-client'
 
 function describeEvent({ type, method }: AuthEvent): string {
   const via = method ? (METHOD_LABELS[method] ?? method) : ''

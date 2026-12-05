@@ -4,11 +4,13 @@ import { createAuthMiddleware } from "better-auth/api";
 // The minimal build omits Kysely; Drizzle is our only database layer.
 import { betterAuth } from "better-auth/minimal";
 import { captcha } from "better-auth/plugins/captcha";
+import { haveIBeenPwned } from "better-auth/plugins/haveibeenpwned";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { authEvents, recordAuthEvent } from "./auth-events";
 import { db } from "./db";
 import {
+  existingAccountEmail,
   magicLinkEmail,
   passwordChangedEmail,
   resetPasswordEmail,
@@ -16,6 +18,7 @@ import {
   twoFactorCodeEmail,
   verificationEmail,
 } from "./email";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "../shared/password-policy";
 import { userFields } from "../shared/user-fields";
 import { hashPassword, verifyPassword } from "./password";
 import { hasAuthenticatorApp } from "./two-factor";
@@ -24,7 +27,7 @@ import { hasAuthenticatorApp } from "./two-factor";
 function notifyPasswordChanged(email: string) {
   // After the response, and a failed notification must not fail the change.
   waitUntil(
-    sendEmail({ to: email, ...passwordChangedEmail(env.BETTER_AUTH_URL) }).catch(console.error),
+    sendEmail({ to: email, ...passwordChangedEmail(email) }).catch(console.error),
   );
 }
 
@@ -37,10 +40,20 @@ export const auth = betterAuth({
     enabled: true,
     requireEmailVerification: true,
     password: { hash: hashPassword, verify: verifyPassword },
+    // Checked when a password is chosen (sign-up, reset, change), not at
+    // sign-in, so older accounts with shorter passwords still get in.
+    minPasswordLength: PASSWORD_MIN_LENGTH,
+    maxPasswordLength: PASSWORD_MAX_LENGTH,
     // Better-Auth runs this in the background (see backgroundTasks), so known
     // and unknown addresses get the same response in the same time.
     sendResetPassword: async ({ user, url }) => {
-      await sendEmail({ to: user.email, ...resetPasswordEmail(url) });
+      await sendEmail({ to: user.email, ...resetPasswordEmail(url, user.email) });
+    },
+    // A taken address gets the same "check your inbox" answer as a new one;
+    // its owner gets a note instead of a link. Runs in the background, so the
+    // response takes the same time either way.
+    onExistingUserSignUp: async ({ user }) => {
+      await sendEmail({ to: user.email, ...existingAccountEmail(user.email) });
     },
     // A reset usually means the password may be compromised: sign out everywhere.
     revokeSessionsOnPasswordReset: true,
@@ -102,7 +115,7 @@ export const auth = betterAuth({
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
-      await sendEmail({ to: user.email, ...verificationEmail(url) });
+      await sendEmail({ to: user.email, ...verificationEmail(url, user.email) });
     },
   },
   plugins: [
@@ -141,13 +154,23 @@ export const auth = betterAuth({
         "/request-password-reset",
       ],
     }),
+    // Every new password (sign-up, reset, change) is checked against the
+    // passwords leaked in known breaches, which attackers try first. Only the
+    // first 5 characters of its SHA-1 hash leave the Worker (k-anonymity), and
+    // the response is padded so its size doesn't hint at the answer. If the
+    // service can't be reached, the request fails ("try again") rather than
+    // letting an unchecked password through.
+    haveIBeenPwned({
+      customPasswordCompromisedMessage:
+        "This password appeared in a data breach, so attackers try it first. Choose a different one.",
+    }),
     magicLink({
       // Only a hash is stored, so a leaked database can't be used to sign in.
       storeToken: "hashed",
       // Awaited (unlike verification emails): the response is the same for
       // known and unknown addresses, so its timing reveals nothing.
       sendMagicLink: async ({ email, url }) => {
-        await sendEmail({ to: email, ...magicLinkEmail(url) });
+        await sendEmail({ to: email, ...magicLinkEmail(url, email) });
       },
     }),
     // Must stay after twoFactor: see worker/auth-events.ts.
