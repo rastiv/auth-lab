@@ -1,5 +1,9 @@
 import { useState } from 'react'
 import { authClient } from '@/lib/auth-client'
+import { Alert } from '@/ui/Misc'
+import { Switch } from '@/ui/Switch'
+import styles from './Account.module.css'
+import { Section } from './Section'
 
 /** On by default; worker/known-devices.ts decides which browsers are new. */
 export function SignInAlerts({ enabled }: { enabled: boolean }) {
@@ -15,22 +19,20 @@ export function SignInAlerts({ enabled }: { enabled: boolean }) {
   }
 
   return (
-    <section>
-      <h2>Sign-in alerts</h2>
-      <label>
-        <input type="checkbox" role="switch" checked={enabled} onChange={toggle} disabled={saving} />{' '}
-        Email me when my account is signed in to from a new browser
-      </label>
-      <p>
-        Each browser you sign in from is remembered. When someone signs in from a browser we
-        haven't seen before, we email you which device, roughly where and how, so you can act right
-        away if it wasn't you.
-      </p>
-      <p>
-        You'll also get this email when you sign in yourself on a new device, in a private window
-        or after clearing cookies. We recommend keeping it on.
-      </p>
-      {error && <p role="alert">{error}</p>}
-    </section>
+    <Section topic="alerts" title="Sign-in alerts">
+      <Switch
+        className={styles.switchRow}
+        label="Email me about sign-ins from a new browser"
+        description="So you can act at once if it wasn't you."
+        checked={enabled}
+        onChange={toggle}
+        disabled={saving}
+      />
+      {error && (
+        <div className={styles.message}>
+          <Alert tone="error">{error}</Alert>
+        </div>
+      )}
+    </Section>
   )
 }

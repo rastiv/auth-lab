@@ -1,11 +1,23 @@
+import {
+  LogIn,
+  LogOut,
+  Monitor,
+  Settings2,
+  ShieldAlert,
+  Smartphone,
+  UserPlus,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
-  AUTH_EVENT_RETENTION_DAYS,
   METHOD_LABELS,
   type ActiveSession,
   type AuthEvent,
 } from '@shared/auth-events'
 import { authClient } from '@/lib/auth-client'
+import { Button, LinkButton } from '@/ui/Button'
+import { Alert } from '@/ui/Misc'
+import styles from './Account.module.css'
+import { Section } from './Section'
 
 function describeEvent({ type, method }: AuthEvent): string {
   const via = method ? (METHOD_LABELS[method] ?? method) : ''
@@ -41,6 +53,26 @@ function describeEvent({ type, method }: AuthEvent): string {
   }
 }
 
+function eventIcon({ type }: AuthEvent) {
+  switch (type) {
+    case 'sign_in_failed':
+    case 'two_factor_failed':
+      return ShieldAlert
+    case 'account_created':
+      return UserPlus
+    case 'sign_in':
+      return LogIn
+    case 'sign_out':
+    case 'sessions_revoked':
+      return LogOut
+    default:
+      return Settings2
+  }
+}
+
+// The newest few; the rest (up to the 30 the server sends) on request.
+const FIRST_EVENTS = 6
+
 const relativeTime = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
 
 function timeAgo(date: string | Date): string {
@@ -62,7 +94,9 @@ export function SecurityActivity() {
   const [events, setEvents] = useState<AuthEvent[]>()
   const [error, setError] = useState<string>()
   const [version, setVersion] = useState(0)
+  const [allEvents, setAllEvents] = useState(false)
 
+  // Loaded together: signing a device out also adds to the activity.
   useEffect(() => {
     let ignore = false
     Promise.all([
@@ -90,59 +124,116 @@ export function SecurityActivity() {
     setVersion((n) => n + 1)
   }
 
-  if (!sessions || !events) return <p>Loading activity...</p>
-
-  const others = sessions.filter((s) => !s.current)
+  const others = sessions?.filter((s) => !s.current) ?? []
+  const shownEvents = allEvents ? events : events?.slice(0, FIRST_EVENTS)
+  const passwordKnown = shownEvents?.some((event) => event.type === 'two_factor_failed')
 
   return (
     <>
-      <section>
-        <h2>Where you're signed in</h2>
-        <ul>
-          {sessions.map((s) => (
-            <li key={s.id}>
-              <strong>{s.device}</strong>, signed in {timeAgo(s.createdAt)}{' '}
-              {s.current ? (
-                '(this device)'
-              ) : (
-                <button onClick={() => revoke(s.id)}>Sign out</button>
-              )}
-            </li>
-          ))}
-        </ul>
-        {others.length > 0 && (
-          <button onClick={revokeOthers}>Sign out everywhere else</button>
+      <Section
+        topic="devices"
+        title="Where you're signed in"
+        after={
+          others.length > 1 && (
+            <p className={styles.more}>
+              <LinkButton onClick={revokeOthers}>Sign out everywhere else</LinkButton>
+            </p>
+          )
+        }
+      >
+        {!sessions ? (
+          <p className={styles.note}>Loading…</p>
+        ) : (
+          <ul className={styles.list}>
+            {sessions.map((session) => {
+              const Icon = /Android|iOS/.test(session.device) ? Smartphone : Monitor
+              return (
+                <li key={session.id} className={`${styles.item} ${styles.row}`}>
+                  <span className={styles.rowIcon}>
+                    <Icon size={18} aria-hidden />
+                  </span>
+                  <div className={styles.rowText}>
+                    <p className={styles.rowTitle}>{session.device}</p>
+                    <p className={styles.rowMeta}>Signed in {timeAgo(session.createdAt)}</p>
+                  </div>
+                  <div className={styles.rowActions}>
+                    {session.current ? (
+                      <span className={styles.badge}>This device</span>
+                    ) : (
+                      <Button variant="secondary" size="sm" onClick={() => revoke(session.id)}>
+                        Sign out
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
         )}
-        {error && <p role="alert">{error}</p>}
-      </section>
-      <section>
-        <h2>Recent activity</h2>
-        <ul>
-          {events.map((event) => {
-            const place = [event.city, event.country].filter(Boolean).join(', ')
-            const where = [event.device, place, event.network].filter(Boolean).join(' · ')
-            const failed = event.type === 'sign_in_failed' || event.type === 'two_factor_failed'
-            return (
-              <li key={event.id}>
-                {failed ? <strong>{describeEvent(event)}</strong> : describeEvent(event)}
-                {where && ` · ${where}`} ·{' '}
-                <time dateTime={event.createdAt} title={new Date(event.createdAt).toLocaleString()}>
-                  {timeAgo(event.createdAt)}
-                </time>
-                {event.type === 'two_factor_failed' && (
-                  <p>
-                    Whoever tried this knew your password. If it wasn't you, change your password.
-                  </p>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-        <p>
-          Locations are approximate and based on the network: with a VPN you see the VPN's
-          location. Activity is kept for {AUTH_EVENT_RETENTION_DAYS} days.
-        </p>
-      </section>
+        {error && (
+          <div className={styles.message}>
+            <Alert tone="error">{error}</Alert>
+          </div>
+        )}
+      </Section>
+
+      <Section
+        topic="activity"
+        title="Recent activity"
+        after={
+          events &&
+          !allEvents &&
+          events.length > FIRST_EVENTS && (
+            <p className={styles.more}>
+              <LinkButton onClick={() => setAllEvents(true)}>Show all {events.length}</LinkButton>
+            </p>
+          )
+        }
+      >
+        {/* Once, not under every such row. */}
+        {passwordKnown && (
+          <div className={styles.message}>
+            <Alert tone="error">
+              Someone entered your password but not the second code. If it wasn't you, change
+              your password.
+            </Alert>
+          </div>
+        )}
+        {!shownEvents ? (
+          <p className={styles.note}>Loading…</p>
+        ) : (
+          <ul className={styles.list}>
+            {shownEvents.map((event) => {
+              const place = [event.city, event.country].filter(Boolean).join(', ')
+              // The network (e.g. the ISP) only on hover: one short line per row.
+              const where = [event.device, place].filter(Boolean).join(' · ')
+              const failed = event.type === 'sign_in_failed' || event.type === 'two_factor_failed'
+              const Icon = eventIcon(event)
+              return (
+                <li key={event.id} className={`${styles.item} ${styles.row}`}>
+                  <span className={`${styles.rowIcon} ${failed ? styles.danger : ''}`}>
+                    <Icon size={18} aria-hidden />
+                  </span>
+                  <div className={styles.rowText}>
+                    <p className={`${styles.rowTitle} ${failed ? styles.danger : ''}`}>
+                      {describeEvent(event)}
+                    </p>
+                    <p className={styles.rowMeta} title={event.network ?? undefined}>
+                      {where && `${where} · `}
+                      <time
+                        dateTime={event.createdAt}
+                        title={new Date(event.createdAt).toLocaleString()}
+                      >
+                        {timeAgo(event.createdAt)}
+                      </time>
+                    </p>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Section>
     </>
   )
 }

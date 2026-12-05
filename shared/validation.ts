@@ -38,6 +38,11 @@ export const magicLinkSchema = z.object({ email })
 
 export const resetPasswordSchema = z.object({ password: newPassword })
 
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().check(z.minLength(1, 'Enter your current password.')),
+  newPassword,
+})
+
 // Codes are compared after normalizeCode() (spaces out, the dash put back).
 export const oneTimeCodeSchema = z.object({
   code: z

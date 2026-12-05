@@ -47,6 +47,7 @@
 
   --color-danger: #b42318;
   --color-danger-surface: #fef3f2;
+  --color-danger-border: rgb(180 35 24 / 30%);
   --color-success: #067647;
   --color-success-surface: #ecfdf3;
 
@@ -80,6 +81,7 @@
 
   --color-danger: #fda29b;
   --color-danger-surface: #3b1210;
+  --color-danger-border: rgb(253 162 155 / 30%);
   --color-success: #75e0a7;
   --color-success-surface: #0b2e1e;
 
@@ -122,27 +124,4 @@ h2,
 h3,
 p {
   margin: 0;
-}
-
-/* Screens not redesigned yet. Temporary: removed once every screen uses the
-   new components. */
-.legacy-page {
-  max-width: 60rem;
-  padding: 2rem;
-}
-
-.legacy form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  max-width: 20rem;
-  margin-bottom: 2rem;
-}
-
-.legacy h2 {
-  margin: 1.5rem 0 0.5rem;
-}
-
-.legacy p {
-  margin: 0.5rem 0;
 }

@@ -39,11 +39,11 @@ src/             React app, feature-based (decided 2026-12-01)
   app/           App.tsx (reset link / account / signed-out screens), index.css (tokens, themes, fonts)
   features/
     auth/        everything before sign-in: screens, SignedOut, SocialButtons, TwoFactorChallenge
-      layout/    AuthLayout, FlowDiagram, flows.ts (the left-panel explanations)
-      face/      WatchingFace, useWatchedForm, face-links
-    account/     the signed-in page: AccountPage, SignInMethods, TwoFactorSetting, alerts, activity
+                 flows.ts: the left-panel explanation for each screen
+    account/     the signed-in page: AccountPage, Section, SignInMethods, TwoFactorSetting + dialogs, alerts, activity, flows.ts
     legal/       privacy policy and terms
-  ui/            design system, built from scratch (CSS Modules)
+  ui/            design system, built from scratch (CSS Modules); ExplainerLayout + FlowDiagram (the two panels), Dialog
+    face/        WatchingFace, useWatchedForm, face-links (the face above every form)
   lib/           auth-client, Turnstile
   assets/fonts/  self-hosted Open Sans
 worker/          Hono API + Better-Auth config + Drizzle schema/migrations
@@ -53,7 +53,7 @@ wrangler.jsonc   D1 binding, routes for auth.rastiv.dev
 ```
 
 Rules for `src/`:
-- Files stay flat inside a feature; a subfolder only for a group of files that belong together (`layout/`, `face/`), never one folder per screen.
+- Files stay flat inside a feature; a subfolder only for a group of files that belong together (e.g. `ui/face/`), never one folder per screen.
 - A feature imports only from `ui/`, `lib/` and `shared/`, never from another feature; only `app/` puts features together. Something two features need moves to `ui/` (or `shared/` if the server needs it too).
 - Imports across folders use the aliases `@/…` (src) and `@shared/…` (tsconfig.app.json + vite.config.ts); within a feature they stay relative, so a feature moves as one piece.
 - No barrel `index.ts` files: import the file itself.

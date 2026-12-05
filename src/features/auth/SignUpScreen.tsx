@@ -1,16 +1,16 @@
 import { useState, type FormEvent } from 'react'
+import { passwordHint } from '@shared/password-hint'
 import { PASSWORD_MIN_LENGTH } from '@shared/password-policy'
 import { signUpSchema, validate, type FieldErrors } from '@shared/validation'
 import { authClient } from '@/lib/auth-client'
 import { useTurnstile } from '@/lib/use-turnstile'
 import { Button, LinkButton } from '@/ui/Button'
+import { faceFor } from '@/ui/face/face-links'
+import { useWatchedForm } from '@/ui/face/useWatchedForm'
+import { WatchingFace } from '@/ui/face/WatchingFace'
 import { PasswordField, TextField } from '@/ui/TextField'
 import { Toast } from '@/ui/Toast'
 import styles from './AuthScreen.module.css'
-import { faceFor } from './face/face-links'
-import { useWatchedForm } from './face/useWatchedForm'
-import { WatchingFace } from './face/WatchingFace'
-import { passwordHint } from './password-hint'
 import type { ScreenProps } from './screen-props'
 import { SocialButtons } from './SocialButtons'
 
@@ -122,8 +122,8 @@ export function SignUpScreen({ onNavigate, email, onEmailChange }: ScreenProps) 
               autoComplete="new-password"
               placeholder="Choose a password"
               error={fieldErrors.password}
-              hint={passwordHint(watched.passwordLength)}
-              hintOk={watched.passwordLength >= PASSWORD_MIN_LENGTH}
+              hint={passwordHint(watched.passwordLength())}
+              hintOk={watched.passwordLength() >= PASSWORD_MIN_LENGTH}
               required
             />
             {captcha.widget}

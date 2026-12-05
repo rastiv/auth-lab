@@ -1,6 +1,6 @@
 /* Under what its (positioned) parent wraps, as wide as it. */
 .toast {
-  --toast-border: color-mix(in srgb, var(--color-danger) 30%, transparent);
+  --toast-border: var(--color-danger-border);
 
   position: absolute;
   z-index: 10;

@@ -13,7 +13,7 @@ import {
   Smartphone,
   UserRound,
 } from 'lucide-react'
-import type { Flow, FlowStep } from './FlowDiagram'
+import type { Flow, FlowStep } from '@/ui/FlowDiagram'
 
 /** The signed-out screens; each has a form on the right and a flow on the left. */
 export type Screen =

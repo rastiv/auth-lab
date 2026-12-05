@@ -1,0 +1,200 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+/* Who is signed in, and the way out (in the row with the theme toggle). */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.headerText {
+  flex: 1;
+  min-width: 0;
+}
+
+.heading {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.email {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A heading, then one box of rows. No frame around the heading. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.sectionTitle {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* Quiet: a link to an explanation, not an action on the account. */
+.howItWorks {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.howItWorks:hover {
+  color: var(--color-text);
+}
+
+/* While the explainer shows this section. */
+/* Colour only: a bolder weight would make the text wider and shift it. */
+.howItWorks[aria-pressed='true'] {
+  color: var(--color-primary);
+}
+
+.howItWorks:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.box {
+  padding: 0 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  transition: border-color 200ms;
+}
+
+/* The box the explainer is about. */
+.activeBox {
+  border-color: var(--color-primary);
+}
+
+/* Rows divided by lines. */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item + .item {
+  border-top: 1px solid var(--color-border);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.625rem 0;
+}
+
+.rowIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.25rem;
+  color: var(--color-text-muted);
+}
+
+.rowIcon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.rowText {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.rowTitle {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.rowMeta {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.rowActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.danger {
+  color: var(--color-danger);
+}
+
+.badge {
+  color: var(--color-success);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.note {
+  padding: 1rem 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+/* A switch as a row of its own. */
+.switchRow {
+  padding: 0.875rem 0;
+}
+
+/* Errors and notices inside a box. */
+.message {
+  padding-bottom: 1rem;
+}
+
+.message:first-child {
+  padding-top: 1rem;
+}
+
+.setPassword {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  color: var(--color-danger);
+  font-size: 0.75rem;
+}
+
+.more {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .box {
+    transition: none;
+  }
+}

@@ -1,0 +1,147 @@
+/* The same layout as the signed-out screens (auth/AuthScreen.module.css):
+   face, heading, a line under it, the form, one wide button. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.heading {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.lead {
+  margin-top: -0.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+/* Small gap: each field already reserves room for its error under it. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+/* Anchors the error toast under the button. */
+.submit {
+  position: relative;
+  margin-top: 0.5rem;
+}
+
+/* 2FA: which method, as two options to pick from. */
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+/* The picked one: a class from React (no :has(), for older browsers). */
+.chosen {
+  border-color: var(--color-primary);
+}
+
+.choice input {
+  flex: none;
+  margin: 0.2rem 0 0;
+  accent-color: var(--color-primary);
+}
+
+.choice input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.choiceTitle {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.choiceText {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+/* 2FA setup: the QR code with the key under it, for when scanning isn't possible. */
+.qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  text-align: center;
+}
+
+/* White behind the code in both themes: scanners need the contrast. */
+.qr img {
+  padding: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: #fff;
+}
+
+.secretLabel {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.secret {
+  font-size: 0.875rem;
+  word-spacing: 0.15em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* Backup codes: two columns, easy to copy by eye. */
+.codes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0.875rem;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  font-size: 0.9375rem;
+  list-style: none;
+  text-align: center;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}

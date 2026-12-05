@@ -3,12 +3,12 @@ import { forgotPasswordSchema, validate, type FieldErrors } from '@shared/valida
 import { authClient } from '@/lib/auth-client'
 import { useTurnstile } from '@/lib/use-turnstile'
 import { Button, LinkButton } from '@/ui/Button'
+import { faceFor } from '@/ui/face/face-links'
+import { useWatchedForm } from '@/ui/face/useWatchedForm'
+import { WatchingFace } from '@/ui/face/WatchingFace'
 import { TextField } from '@/ui/TextField'
 import { Toast } from '@/ui/Toast'
 import styles from './AuthScreen.module.css'
-import { faceFor } from './face/face-links'
-import { useWatchedForm } from './face/useWatchedForm'
-import { WatchingFace } from './face/WatchingFace'
 import type { ScreenProps } from './screen-props'
 
 export function ForgotPasswordScreen({ onNavigate, email, onEmailChange }: ScreenProps) {
