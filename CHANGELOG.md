@@ -34,5 +34,10 @@ major = a change that breaks existing accounts or sign-in flows.
   its explanation in the side panel (and scrolls to it on phones). Changing the password and turning 2FA on or off
   open a dialog in the style of the sign-in screens, face included; 2FA setup shows the key under the QR code for when
   scanning isn't possible, and the backup codes can be copied at once.
+- Accounts made with Google, GitHub or a magic link add a password in a dialog on the account page, with no email
+  round trip (signing in already proved the address). It needs a sign-in from the last 24 hours, the new password is
+  checked against known breaches like every other one, and the owner gets an email about it.
+- Activity: a magic-link sign-up is now logged as "Account created", and a password added later as a new sign-in
+  method (it was logged as "Account created").
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this
   file has an entry for that version. Pull requests and pushes to `main` are checked but not deployed.

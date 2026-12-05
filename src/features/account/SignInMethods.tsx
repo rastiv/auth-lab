@@ -1,12 +1,11 @@
 import { KeyRound } from 'lucide-react'
 import { useState, type ComponentType } from 'react'
 import { authClient } from '@/lib/auth-client'
-import { useTurnstile } from '@/lib/use-turnstile'
 import { GitHubIcon, GoogleIcon } from '@/ui/brand-icons'
 import { Button } from '@/ui/Button'
 import { Alert } from '@/ui/Misc'
 import styles from './Account.module.css'
-import { ChangePasswordDialog } from './ChangePasswordDialog'
+import { PasswordDialog } from './PasswordDialog'
 import { Section } from './Section'
 import type { Account } from './use-accounts'
 
@@ -40,7 +39,7 @@ export function SignInMethods({
   reload: () => void
 }) {
   const [error, setError] = useState<string>()
-  const [changing, setChanging] = useState(false)
+  const [dialog, setDialog] = useState<'change' | 'set'>()
 
   async function unlink(account: Account) {
     const { error } = await authClient.unlinkAccount({ accountId: account.id })
@@ -82,7 +81,7 @@ export function SignInMethods({
                         variant="secondary"
                         size="sm"
                         data-topic="password"
-                        onClick={() => setChanging(true)}
+                        onClick={() => setDialog('change')}
                       >
                         Change
                       </Button>
@@ -92,7 +91,16 @@ export function SignInMethods({
                         Remove
                       </Button>
                     )}
-                    {!account && isPassword && <SetPassword email={email} />}
+                    {!account && isPassword && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        data-topic="set-password"
+                        onClick={() => setDialog('set')}
+                      >
+                        Add a password
+                      </Button>
+                    )}
                   </div>
                 </div>
               </li>
@@ -100,45 +108,22 @@ export function SignInMethods({
           })}
         </ul>
       )}
-      {changing && <ChangePasswordDialog email={email} onClose={() => setChanging(false)} />}
+      {dialog && (
+        <PasswordDialog
+          mode={dialog}
+          email={email}
+          onClose={() => {
+            setDialog(undefined)
+            // An added password is a new row in the methods.
+            if (dialog === 'set') reload()
+          }}
+        />
+      )}
       {shownError && (
         <div className={styles.message}>
           <Alert tone="error">{shownError}</Alert>
         </div>
       )}
     </Section>
-  )
-}
-
-/**
- * Accounts created with Google, GitHub or a magic link have no password.
- * Setting one reuses the reset flow: the emailed link proves you own the address.
- */
-function SetPassword({ email }: { email: string }) {
-  const [error, setError] = useState<string>()
-  const [sent, setSent] = useState(false)
-  const captcha = useTurnstile()
-
-  async function handleClick() {
-    const { error } = await authClient.requestPasswordReset({
-      email,
-      redirectTo: '/reset-password',
-      fetchOptions: { headers: captcha.headers },
-    })
-    captcha.reset()
-    setError(error?.message)
-    setSent(!error)
-  }
-
-  if (sent) return <span className={styles.rowMeta}>Check your inbox for the link.</span>
-
-  return (
-    <span className={styles.setPassword} data-topic="set-password">
-      {captcha.widget}
-      <Button variant="secondary" size="sm" onClick={handleClick} disabled={!captcha.token}>
-        {captcha.token ? 'Set a password' : 'Verifying…'}
-      </Button>
-      {error && <span role="alert">{error}</span>}
-    </span>
   )
 }

@@ -5,6 +5,7 @@ import {
   FileKey,
   Fingerprint,
   History,
+  Hourglass,
   KeyRound,
   Link2,
   LockKeyhole,
@@ -134,19 +135,24 @@ export const ACCOUNT_FLOWS: Record<Topic, Flow> = {
     subtitle: 'For accounts made with Google, GitHub or a magic link.',
     steps: [
       {
-        icon: ShieldCheck,
-        title: 'Bot check',
-        caption: "Cloudflare Turnstile, so bots can't flood your inbox.",
+        icon: UserRound,
+        title: 'Already signed in',
+        caption: 'Signing in proved the email is yours, so no link is needed.',
       },
       {
-        icon: Mail,
-        title: 'Link to your inbox',
-        caption: 'Opening it proves the address is yours, like a password reset.',
+        icon: Hourglass,
+        title: 'A recent sign-in',
+        caption: "Within the last day, so an old stolen session can't add one.",
       },
       {
         icon: KeyRound,
         title: 'Your new password',
         caption: 'At least 15 characters, checked against known breaches, stored as a PBKDF2 hash.',
+      },
+      {
+        icon: MailCheck,
+        title: 'Email to you',
+        caption: "If it wasn't you, a password reset takes the account back.",
       },
       {
         icon: Smartphone,

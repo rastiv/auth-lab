@@ -3,6 +3,7 @@ import {
   existingAccountEmail,
   magicLinkEmail,
   newDeviceEmail,
+  passwordAddedEmail,
   passwordChangedEmail,
   resetPasswordEmail,
   twoFactorCodeEmail,
@@ -23,6 +24,7 @@ const previews = {
   "magic-link": () => magicLinkEmail(sampleLink("magic-link/verify"), sampleEmail),
   "two-factor-code": () => twoFactorCodeEmail("482913"),
   "password-changed": () => passwordChangedEmail(sampleEmail),
+  "password-added": () => passwordAddedEmail(sampleEmail),
   "existing-account": () => existingAccountEmail(sampleEmail),
   "new-device": () =>
     newDeviceEmail({

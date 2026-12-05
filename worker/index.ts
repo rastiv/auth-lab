@@ -1,13 +1,20 @@
+import { waitUntil } from "cloudflare:workers";
 import { and, desc, eq, gt } from "drizzle-orm";
 import { Hono } from "hono";
 import type { ActiveSession, AuthEvent } from "../shared/auth-events";
 import { describeDevice } from "../shared/device";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "../shared/password-policy";
 import { auth } from "./auth";
 import { deleteOldAuthEvents, recordAuthEvent } from "./auth-events";
 import { db } from "./db";
 import { authEvent, session } from "./db/schema";
+import { passwordAddedEmail, sendEmail } from "./email";
+import { isPasswordPwned } from "./pwned";
 import { deleteStaleKnownDevices } from "./known-devices";
 import { hasAuthenticatorApp } from "./two-factor";
+
+// Better-Auth's session.freshAge (a day): the same rule as removing a sign-in method.
+const FRESH_SESSION_MS = 24 * 60 * 60 * 1000;
 
 const app = new Hono<{ Bindings: Env }>()
   .basePath("/api")
@@ -19,6 +26,56 @@ const app = new Hono<{ Bindings: Env }>()
     if (!session.user.twoFactorEnabled) return c.json({ method: null });
     const method = (await hasAuthenticatorApp(session.user.id)) ? "app" : "email";
     return c.json({ method });
+  })
+  // Adds a password to an account made with Google, GitHub or a magic link,
+  // without a round trip through the inbox: signing in already proved the
+  // email. Better-Auth keeps setPassword server-only, hence this route.
+  // A password outlives any session, so a stolen session could turn into
+  // lasting access: like removing a method, it needs a sign-in from the last
+  // day, and the owner gets an email either way.
+  .post("/set-password", async (c) => {
+    const current = await auth.api.getSession({ headers: c.req.raw.headers });
+    if (!current) return c.json({ code: "UNAUTHORIZED", message: "Not signed in." }, 401);
+    if (Date.now() - new Date(current.session.createdAt).getTime() > FRESH_SESSION_MS) {
+      return c.json({ code: "SESSION_NOT_FRESH", message: "Sign in again first." }, 403);
+    }
+    const body = (await c.req.json().catch(() => null)) as { newPassword?: unknown } | null;
+    const newPassword = typeof body?.newPassword === "string" ? body.newPassword : "";
+    // Checked here before the breach check, so a short one never leaves the
+    // Worker; setPassword checks the length again.
+    if (newPassword.length < PASSWORD_MIN_LENGTH) {
+      return c.json({ code: "PASSWORD_TOO_SHORT", message: "Password too short." }, 400);
+    }
+    if (newPassword.length > PASSWORD_MAX_LENGTH) {
+      return c.json({ code: "PASSWORD_TOO_LONG", message: "Password too long." }, 400);
+    }
+    // As everywhere else: fail closed if the breach check can't be done.
+    const pwned = await isPasswordPwned(newPassword).catch((error: unknown) => {
+      console.error(error);
+      return null;
+    });
+    if (pwned === null) {
+      return c.json({ code: "BREACH_CHECK_FAILED", message: "Could not check the password." }, 503);
+    }
+    if (pwned) {
+      return c.json({ code: "PASSWORD_COMPROMISED", message: "Found in a data breach." }, 400);
+    }
+    // Errors from here on come back as Better-Auth's own JSON ({ code, message }).
+    const response = await auth.api.setPassword({
+      body: { newPassword },
+      headers: c.req.raw.headers,
+      // So the activity log gets the device and place, as for other changes.
+      request: c.req.raw,
+      asResponse: true,
+    });
+    if (response.ok) {
+      waitUntil(
+        sendEmail({ to: current.user.email, ...passwordAddedEmail(current.user.email) }).catch(
+          console.error,
+        ),
+      );
+    }
+    return response;
   })
   // "Where you're signed in". Better-Auth's /list-sessions also returns each
   // session's token, which is a key to the account, so it refuses sessions

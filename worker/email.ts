@@ -161,6 +161,35 @@ Wasn't you? Someone may have access to your account. Reset your password right a
   };
 }
 
+// Accounts made with Google, GitHub or a magic link can add a password from
+// the account page. If it wasn't the owner, a reset replaces that password and
+// signs out every device.
+export function passwordAddedEmail(email: string): Omit<Email, "to"> {
+  const subject = "A password was added to your auth-lab account";
+  const appUrl = env.BETTER_AUTH_URL;
+  return {
+    subject,
+    text: `A password was just added to ${email}, so it can now also sign in with email and password.
+
+If this was you, there's nothing to do.
+
+Wasn't you? Someone may have access to your account. Reset the password right away with "Forgot password?" at ${appUrl}: that replaces it and signs out every device.`,
+    html: emailLayout({
+      subject,
+      preheader: "Your account can now sign in with a password. If this was you, there's nothing to do.",
+      heading: "A password was added",
+      body:
+        paragraph(
+          `A password was just added to <strong>${escapeHtml(email)}</strong>, so it can now also sign in with email and password.`,
+        ) + paragraph("If this was you, there's nothing to do."),
+      aside: {
+        title: "Wasn't you?",
+        html: `Someone may have access to your account. Reset the password right away with "Forgot password?" on the <a href="${escapeHtml(appUrl)}" target="_blank" style="color:inherit;">sign-in page</a>: that replaces it and signs out every device.`,
+      },
+    }),
+  };
+}
+
 // Sign-up answers "check your inbox" even for a taken address (so no one can
 // probe for accounts); this is what that inbox then gets instead of a
 // verification link.

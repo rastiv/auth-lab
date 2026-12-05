@@ -201,6 +201,8 @@ export function SecurityActivity() {
         )}
         {!shownEvents ? (
           <p className={styles.note}>Loading…</p>
+        ) : shownEvents.length === 0 ? (
+          <p className={styles.note}>Nothing yet.</p>
         ) : (
           <ul className={styles.list}>
             {shownEvents.map((event) => {
