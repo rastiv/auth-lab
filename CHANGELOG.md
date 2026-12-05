@@ -47,5 +47,8 @@ major = a change that breaks existing accounts or sign-in flows.
   (magic link, sign-up, 2FA email code: 3 a minute) and for password sign-in (5 a minute); session checks are not
   counted. Rows hold an IP address, so the daily cron deletes any older than an hour; the privacy policy says so.
   Needs the 0004_rate_limit migration.
+- Abandoned demo accounts are deleted by the daily cron, with all their data: sign-ups never verified within 24
+  hours, and accounts with no sign-in (or use of a session) for 7 days. The account page and the privacy policy
+  say so.
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this
   file has an entry for that version. Pull requests and pushes to `main` are checked but not deployed.

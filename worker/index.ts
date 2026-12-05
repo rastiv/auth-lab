@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import type { ActiveSession, AuthEvent } from "../shared/auth-events";
 import { describeDevice } from "../shared/device";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "../shared/password-policy";
+import { deleteAbandonedAccounts } from "./account-cleanup";
 import { auth } from "./auth";
 import { deleteOldAuthEvents, recordAuthEvent } from "./auth-events";
 import { db } from "./db";
@@ -174,6 +175,7 @@ export default {
   fetch: app.fetch,
   // Daily cron trigger (wrangler.jsonc): enforce the retention periods.
   scheduled: async () => {
+    await deleteAbandonedAccounts();
     await deleteOldAuthEvents();
     await deleteStaleKnownDevices();
     await deleteStaleRateLimits();

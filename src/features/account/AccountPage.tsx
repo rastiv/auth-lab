@@ -1,5 +1,6 @@
 import { LogOut } from 'lucide-react'
 import { useState, type SyntheticEvent } from 'react'
+import { INACTIVE_ACCOUNT_DAYS } from '@shared/account-cleanup'
 import { authClient } from '@/lib/auth-client'
 import { Button } from '@/ui/Button'
 import { ExplainerLayout } from '@/ui/ExplainerLayout'
@@ -83,6 +84,10 @@ export function AccountPage({ user }: { user: User }) {
           />
           <SignInAlerts enabled={user.newDeviceAlerts ?? true} />
           <SecurityActivity />
+          <p className={styles.demoNote}>
+            auth-lab is a demo: an account is deleted after {INACTIVE_ACCOUNT_DAYS} days without a
+            sign-in.
+          </p>
         </div>
       </ActiveCard>
     </ExplainerLayout>

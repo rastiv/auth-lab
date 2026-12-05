@@ -1,3 +1,4 @@
+import { INACTIVE_ACCOUNT_DAYS, UNVERIFIED_ACCOUNT_HOURS } from '@shared/account-cleanup'
 import { AUTH_EVENT_RETENTION_DAYS } from '@shared/auth-events'
 import { LegalLayout } from './LegalLayout'
 
@@ -86,7 +87,11 @@ export function PrivacyPolicy() {
       </ul>
 
       <h2>How long</h2>
-      <p>This is a demo: accounts and their data may be deleted at any time.</p>
+      <p>
+        This is a demo. An account is deleted with all its data after {INACTIVE_ACCOUNT_DAYS} days
+        without a sign-in, and a sign-up whose email address was never verified after{' '}
+        {UNVERIFIED_ACCOUNT_HOURS} hours. Accounts may also be deleted at any other time.
+      </p>
 
       <h2>Your rights</h2>
       <p>
