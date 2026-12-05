@@ -38,6 +38,8 @@ export const magicLinkSchema = z.object({ email })
 
 export const resetPasswordSchema = z.object({ password: newPassword })
 
+export const setPasswordSchema = z.object({ newPassword })
+
 export const changePasswordSchema = z.object({
   currentPassword: z.string().check(z.minLength(1, 'Enter your current password.')),
   newPassword,

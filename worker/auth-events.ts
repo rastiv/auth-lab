@@ -38,6 +38,9 @@ export async function deleteOldAuthEvents() {
   await db.delete(authEvent).where(lt(authEvent.createdAt, cutoff));
 }
 
+// A user and their first account row are made in the same request.
+const SIGN_UP_WINDOW_MS = 60 * 1000;
+
 const TWO_FACTOR_METHODS: Record<string, string> = {
   "/two-factor/verify-totp": "app",
   "/two-factor/verify-otp": "email-code",
@@ -88,15 +91,33 @@ export const authEvents = () =>
     init: (authContext) => ({
       options: {
         databaseHooks: {
+          user: {
+            create: {
+              // A magic link signs up without an account row (no password, no
+              // provider), so the account hook below never sees that sign-up.
+              after: async (user, ctx) => {
+                if (ctx?.path?.startsWith("/magic-link/verify")) {
+                  recordAuthEvent(user.id, "account_created", "magic-link", ctx.request);
+                }
+              },
+            },
+          },
           account: {
             create: {
-              // Every sign-in method is a row in the account table; the first
-              // one is the sign-up.
+              // Every password or provider is a row in the account table. The
+              // first one made with the user is the sign-up; any later one
+              // (e.g. a password added to a magic-link account) is a new method.
               after: async (account, ctx) => {
-                const accounts = await authContext.internalAdapter.findAccounts(account.userId);
+                const [accounts, user] = await Promise.all([
+                  authContext.internalAdapter.findAccounts(account.userId),
+                  authContext.internalAdapter.findUserById(account.userId),
+                ]);
                 const method = account.providerId === "credential" ? "password" : account.providerId;
-                const type = accounts.length === 1 ? "account_created" : "method_added";
-                recordAuthEvent(account.userId, type, method, ctx?.request);
+                const signUp =
+                  accounts.length === 1 &&
+                  user !== null &&
+                  Date.now() - new Date(user.createdAt).getTime() < SIGN_UP_WINDOW_MS;
+                recordAuthEvent(account.userId, signUp ? "account_created" : "method_added", method, ctx?.request);
               },
             },
           },
