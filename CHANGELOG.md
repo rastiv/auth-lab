@@ -39,5 +39,8 @@ major = a change that breaks existing accounts or sign-in flows.
   checked against known breaches like every other one, and the owner gets an email about it.
 - Activity: a magic-link sign-up is now logged as "Account created", and a password added later as a new sign-in
   method (it was logged as "Account created").
+- Privacy policy and terms in the new design (a reading card with the brand, theme toggle and a way back). The
+  privacy policy now also covers the "Remember this device" cookie and two-factor codes sent by email, and says
+  that a name is only stored when Google or GitHub provides one.
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this
   file has an entry for that version. Pull requests and pushes to `main` are checked but not deployed.
