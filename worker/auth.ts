@@ -176,6 +176,28 @@ export const auth = betterAuth({
     // Must stay after twoFactor: see worker/auth-events.ts.
     authEvents(),
   ],
+  // Per client IP and path. The default store is each Worker isolate's memory,
+  // and Cloudflare runs many isolates in many places, so a client spread over
+  // them was hardly limited. D1 gives one exact count everywhere, for a read
+  // and a write per request (the free plan has 100k writes a day).
+  rateLimit: {
+    // Also in local development, so it behaves as in production.
+    enabled: true,
+    storage: "database",
+    // Better-Auth's defaults apply elsewhere: 3 per 10 s for sign-in, sign-up
+    // and password changes, 3 per minute for reset and verification emails,
+    // 3 per 10 s for 2FA, 100 per 10 s for the rest.
+    customRules: {
+      // Called on every page load and refetch: not worth a database write.
+      "/get-session": false,
+      // Password guessing: Turnstile stops bots, this slows down people.
+      "/sign-in/email": { window: 60, max: 5 },
+      // These send an email: no flooding someone's inbox (or our Resend quota).
+      "/sign-in/magic-link": { window: 60, max: 3 },
+      "/sign-up/email": { window: 60, max: 3 },
+      "/two-factor/send-otp": { window: 60, max: 3 },
+    },
+  },
   advanced: {
     // Workers don't set X-Forwarded-For; rate limiting needs the real client IP.
     ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },

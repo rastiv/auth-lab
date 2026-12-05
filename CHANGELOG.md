@@ -42,5 +42,10 @@ major = a change that breaks existing accounts or sign-in flows.
 - Privacy policy and terms in the new design (a reading card with the brand, theme toggle and a way back). The
   privacy policy now also covers the "Remember this device" cookie and two-factor codes sent by email, and says
   that a name is only stored when Google or GitHub provides one.
+- Rate limiting now actually limits: the counts are kept in D1 (one count per IP and path everywhere) instead of
+  each Worker isolate's memory, which Cloudflare spreads over many isolates. Stricter limits where an email is sent
+  (magic link, sign-up, 2FA email code: 3 a minute) and for password sign-in (5 a minute); session checks are not
+  counted. Rows hold an IP address, so the daily cron deletes any older than an hour; the privacy policy says so.
+  Needs the 0004_rate_limit migration.
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this
   file has an entry for that version. Pull requests and pushes to `main` are checked but not deployed.

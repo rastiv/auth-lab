@@ -10,6 +10,7 @@ import { db } from "./db";
 import { authEvent, session } from "./db/schema";
 import { passwordAddedEmail, sendEmail } from "./email";
 import { isPasswordPwned } from "./pwned";
+import { deleteStaleRateLimits } from "./rate-limit";
 import { deleteStaleKnownDevices } from "./known-devices";
 import { hasAuthenticatorApp } from "./two-factor";
 
@@ -175,5 +176,6 @@ export default {
   scheduled: async () => {
     await deleteOldAuthEvents();
     await deleteStaleKnownDevices();
+    await deleteStaleRateLimits();
   },
 } satisfies ExportedHandler<Env>;
