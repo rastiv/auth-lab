@@ -53,5 +53,7 @@ major = a change that breaks existing accounts or sign-in flows.
 - Tests: Vitest inside workerd (`@cloudflare/vitest-plugin`) with a D1 per test file built from the migrations;
   26 tests for PBKDF2, the breach check, sign-up and sign-in, rate limiting, adding a password and deleting
   abandoned accounts. CI runs them on every pull request and before every deploy.
+- README: what auth-lab does, the decisions behind it, the stack, and how to run, test and release it.
+- MIT license.
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this
   file has an entry for that version. Pull requests and pushes to `main` are checked but not deployed.
