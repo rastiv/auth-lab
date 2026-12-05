@@ -1,4 +1,4 @@
-# Checks every pull request and every push to main: lint, type-check, build.
+# Checks every pull request and every push to main: lint, tests, type-check, build.
 # Also reused by deploy.yml, so nothing is deployed without passing these checks.
 name: CI
 
@@ -28,5 +28,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      # Inside workerd with a local D1 built from the migrations (vitest.config.ts).
+      - run: pnpm test
       # Generates Worker types, type-checks all projects and builds.
       - run: pnpm build
