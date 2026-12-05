@@ -66,7 +66,7 @@ A pnpm-workspace monorepo was deliberately rejected: there is a single deployabl
 - `pnpm dev`: Vite + Worker locally; D1 is a SQLite file under `.wrangler/state/`.
 - `pnpm wrangler d1 migrations apply DB --local` / `--remote`
 - Secrets locally in `.dev.vars` (git-ignored); in production via `wrangler secret put`.
-- Tests: Vitest with `@cloudflare/vitest-pool-workers` (runs inside `workerd` with local D1).
+- Tests: `pnpm test` (Vitest with `@cloudflare/vitest-plugin`, the renamed vitest-pool-workers): inside `workerd`, one empty D1 per test file with the migrations applied; outbound requests (Turnstile, HIBP) are faked with `fakeOutside()` from `worker/test/helpers.ts`. Tests sit next to the code (`*.test.ts` in `worker/` and `shared/`).
 
 ## Releases (decided 2026-12-05)
 

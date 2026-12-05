@@ -50,5 +50,8 @@ major = a change that breaks existing accounts or sign-in flows.
 - Abandoned demo accounts are deleted by the daily cron, with all their data: sign-ups never verified within 24
   hours, and accounts with no sign-in (or use of a session) for 7 days. The account page and the privacy policy
   say so.
+- Tests: Vitest inside workerd (`@cloudflare/vitest-plugin`) with a D1 per test file built from the migrations;
+  26 tests for PBKDF2, the breach check, sign-up and sign-in, rate limiting, adding a password and deleting
+  abandoned accounts. CI runs them on every pull request and before every deploy.
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this
   file has an entry for that version. Pull requests and pushes to `main` are checked but not deployed.

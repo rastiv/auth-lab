@@ -1,0 +1,113 @@
+import { env, exports } from "cloudflare:workers";
+import { vi } from "vitest";
+
+export const ORIGIN = "https://auth-lab.test";
+// https in BETTER_AUTH_URL: Better-Auth uses the __Secure- cookie prefix.
+export const SESSION_COOKIE = "__Secure-better-auth.session_token";
+
+type Outside = {
+  /** Passwords Have I Been Pwned reports as leaked. */
+  pwned?: string[];
+};
+
+/**
+ * Fakes the services the Worker calls: Turnstile accepts every token, and Have
+ * I Been Pwned knows only the passwords given. Returns the spy.
+ */
+export function fakeOutside({ pwned = [] }: Outside = {}) {
+  return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (url.includes("challenges.cloudflare.com")) {
+      return Response.json({ success: true });
+    }
+    if (url.startsWith("https://api.pwnedpasswords.com/range/")) {
+      // Like the real service: every leaked hash suffix under the prefix asked for.
+      const prefix = url.slice(-5);
+      const hashes = await Promise.all(pwned.map(sha1));
+      const lines = hashes
+        .filter((hash) => hash.startsWith(prefix))
+        .map((hash) => `${hash.slice(5)}:42`);
+      return new Response(lines.join("\r\n"));
+    }
+    throw new Error(`Unexpected request in a test: ${url}`);
+  });
+}
+
+/** A request to the Worker, as the browser would send it. */
+export async function call(
+  path: string,
+  { body, cookie, ip = "203.0.113.1", method }: {
+    body?: unknown;
+    cookie?: string;
+    ip?: string;
+    method?: string;
+  } = {},
+) {
+  const headers = new Headers({ Origin: ORIGIN, "cf-connecting-ip": ip });
+  if (body !== undefined) headers.set("Content-Type", "application/json");
+  if (cookie) headers.set("Cookie", cookie);
+  // The captcha plugin wants a token; fakeOutside() makes Turnstile accept it.
+  headers.set("x-captcha-response", "test-token");
+  return exports.default.fetch(
+    new Request(`${ORIGIN}${path}`, {
+      method: method ?? (body === undefined ? "GET" : "POST"),
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }),
+  );
+}
+
+/** The session cookie a response set, ready for the next request's Cookie header. */
+export function sessionCookieOf(response: Response) {
+  const cookie = response.headers
+    .getSetCookie()
+    .find((line) => line.startsWith(`${SESSION_COOKIE}=`));
+  return cookie?.split(";")[0];
+}
+
+/**
+ * A user and a session written straight into D1, e.g. an account made with
+ * a magic link (no password). Returns the signed cookie for that session.
+ */
+export async function insertSignedInUser({
+  id,
+  email,
+  sessionAgeMs = 0,
+}: {
+  id: string;
+  email: string;
+  sessionAgeMs?: number;
+}) {
+  const now = Date.now();
+  const token = `token-${id}`;
+  await env.DB.batch([
+    env.DB.prepare(
+      "insert into user (id, name, email, email_verified, created_at, updated_at) values (?, '', ?, 1, ?, ?)",
+    ).bind(id, email, now, now),
+    env.DB.prepare(
+      "insert into session (id, expires_at, token, created_at, updated_at, user_id) values (?, ?, ?, ?, ?, ?)",
+    ).bind(`session-${id}`, now + 86_400_000, token, now - sessionAgeMs, now, id),
+  ]);
+  return `${SESSION_COOKIE}=${encodeURIComponent(`${token}.${await sign(token)}`)}`;
+}
+
+// How Better-Auth signs cookies: HMAC-SHA256 of the value, base64.
+async function sign(value: string) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(env.BETTER_AUTH_SECRET),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value));
+  return btoa(String.fromCharCode(...new Uint8Array(signature)));
+}
+
+async function sha1(text: string) {
+  const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase();
+}
