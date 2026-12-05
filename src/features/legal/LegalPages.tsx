@@ -46,6 +46,11 @@ export function PrivacyPolicy() {
           browser (you can turn these emails off). It is deleted after 400 days without a sign-in.
         </li>
         <li>
+          <strong>Rate limiting:</strong> for requests to sign in, sign up or send an email, your
+          IP address with a counter, to slow down password guessing and inbox flooding. It
+          counts for at most a minute and is deleted within a day.
+        </li>
+        <li>
           <strong>Email links and codes:</strong> short-lived tokens for verification, sign-in and
           password reset links, and two-factor codes sent by email (stored only as a hash). They
           expire within an hour; email codes within 5 minutes.

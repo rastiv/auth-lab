@@ -29,6 +29,13 @@
       "when": 1795470658637,
       "tag": "0003_known_device",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796501452127,
+      "tag": "0004_rate_limit",
+      "breakpoints": true
     }
   ]
 }
