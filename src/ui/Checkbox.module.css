@@ -1,0 +1,68 @@
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.control {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+/* Invisible but real: it takes the clicks, the focus and the form value. */
+.input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.box {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 4px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-control);
+  color: var(--color-on-primary);
+  pointer-events: none;
+  transition:
+    background-color 120ms,
+    border-color 120ms;
+}
+
+.box svg {
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 120ms,
+    transform 120ms;
+}
+
+.input:checked + .box {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+.input:checked + .box svg {
+  opacity: 1;
+  transform: none;
+}
+
+.input:focus-visible + .box {
+  box-shadow: 0 0 0 3px var(--color-focus);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .box,
+  .box svg {
+    transition: none;
+  }
+}

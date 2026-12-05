@@ -1,0 +1,109 @@
+.code {
+  position: relative;
+}
+
+/* All boxes touch: one rounded block with dividers. */
+.cells {
+  display: flex;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-control);
+}
+
+.cell {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-width: 0;
+  height: 3rem;
+  margin-left: -1px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  font-size: 1.25rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color 120ms,
+    box-shadow 120ms;
+}
+
+.cell:first-child {
+  margin-left: 0;
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+
+.cell:last-child {
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+/* The box the next character goes into, while the field has the focus. */
+.active {
+  z-index: 1;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-focus);
+}
+
+.invalid .cell {
+  border-color: var(--color-danger);
+}
+
+.invalid .active {
+  box-shadow: 0 0 0 3px var(--color-danger-surface);
+}
+
+/* A box like the others, faded: it's part of the code but takes no typing. */
+.separator {
+  /* The page colour: surface-muted is too close to the boxes in the dark theme. */
+  background: var(--color-page);
+  color: var(--color-text-muted);
+}
+
+.caret {
+  width: 1px;
+  height: 1.25rem;
+  background: var(--color-text);
+  animation: blink 1s step-end infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* The real input: on top of the boxes, taking clicks, typing and pastes,
+   but showing nothing itself. 16px keeps iOS from zooming in on focus. */
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 16px;
+  cursor: text;
+}
+
+.input::selection {
+  background: transparent;
+}
+
+/* Browsers paint autofilled fields; this one must stay see-through. */
+.input:autofill {
+  -webkit-text-fill-color: transparent;
+  transition: background-color 600000s 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell {
+    transition: none;
+  }
+
+  .caret {
+    animation: none;
+  }
+}

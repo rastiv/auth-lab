@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import type { TwoFactorMethod } from '@shared/two-factor'
 import { signInSchema, validate, type FieldErrors } from '@shared/validation'
 import { authClient } from '@/lib/auth-client'
 import { useTurnstile } from '@/lib/use-turnstile'
@@ -12,7 +11,6 @@ import { useWatchedForm } from './face/useWatchedForm'
 import { WatchingFace } from './face/WatchingFace'
 import type { ScreenProps } from './screen-props'
 import { SocialButtons } from './SocialButtons'
-import { TwoFactorChallenge } from './TwoFactorChallenge'
 
 export function SignInScreen({
   error: earlierError,
@@ -28,7 +26,6 @@ export function SignInScreen({
   // message disappears as soon as it's fixed (but none show while typing).
   const [checking, setChecking] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [twoFactorMethod, setTwoFactorMethod] = useState<TwoFactorMethod>()
   const captcha = useTurnstile()
   const watched = useWatchedForm(email, onEmailChange)
   const { serverError } = watched
@@ -73,10 +70,10 @@ export function SignInScreen({
       // configured, so "totp" decides; the server won't email those accounts.
       // (The response has the list, but the client type doesn't declare it.)
       const { twoFactorMethods } = data as { twoFactorMethods?: string[] }
-      if (twoFactorMethods?.includes('totp')) return setTwoFactorMethod('app')
+      if (twoFactorMethods?.includes('totp')) return onNavigate('two-factor-app')
       const { error } = await authClient.twoFactor.sendOtp()
       if (error) return serverError(error.message ?? 'Could not send the code. Try again.')
-      return setTwoFactorMethod('email')
+      return onNavigate('two-factor-email')
     }
     if (!error) return
     // A failed captcha is a 403 too, so match on the code.
@@ -84,14 +81,6 @@ export function SignInScreen({
       error.code === 'EMAIL_NOT_VERIFIED'
         ? 'Your email is not verified yet. We sent you a new verification link.'
         : (error.message ?? 'Sign-in failed. Try again.'),
-    )
-  }
-
-  if (twoFactorMethod) {
-    return (
-      <div className="legacy">
-        <TwoFactorChallenge method={twoFactorMethod} />
-      </div>
     )
   }
 

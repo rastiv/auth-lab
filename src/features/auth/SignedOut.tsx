@@ -6,6 +6,7 @@ import { MagicLinkScreen } from './MagicLinkScreen'
 import { ResetPasswordScreen } from './ResetPasswordScreen'
 import { SignInScreen } from './SignInScreen'
 import { SignUpScreen } from './SignUpScreen'
+import { TwoFactorChallenge } from './TwoFactorChallenge'
 
 /** The reset link's address (and its token) means nothing once it's done or left. */
 function leaveResetAddress() {
@@ -64,6 +65,14 @@ export function SignedOut({
             onPasswordReset()
           }}
         />
+      ) : // Keys: switching between the code screens starts each one afresh
+      // (empty field, no errors) instead of React reusing the previous one.
+      screen === 'two-factor-app' ? (
+        <TwoFactorChallenge key={screen} {...shared} kind="app" />
+      ) : screen === 'two-factor-email' ? (
+        <TwoFactorChallenge key={screen} {...shared} kind="email" />
+      ) : screen === 'two-factor-backup' ? (
+        <TwoFactorChallenge key={screen} {...shared} kind="backup" />
       ) : (
         <MagicLinkScreen {...shared} error={magicLinkError} />
       )}

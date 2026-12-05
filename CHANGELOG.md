@@ -24,5 +24,9 @@ major = a change that breaks existing accounts or sign-in flows.
 - Forgot password and magic link answer the same for every address, so they don't reveal who has an account.
 - Emails: one shared, hand-written layout for all seven emails (logo, card, button, a "Didn't ask for this?" note,
   plain-text fallback link); 2FA codes never appear in the inbox preview.
+- Two-factor sign-in: separate screens for the authenticator app, the emailed code and a backup code, each with its
+  own step-by-step explanation. The code is typed into a row of boxes (one per character; pasting "123 456" or a
+  backup code without its dash works), and Better-Auth's errors (wrong code, expired code, too many tries, locked
+  account) are shown in plain words. "Remember this device for 30 days" is a checkbox.
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this
   file has an entry for that version. Pull requests and pushes to `main` are checked but not deployed.

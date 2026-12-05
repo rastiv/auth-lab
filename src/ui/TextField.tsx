@@ -1,9 +1,11 @@
 import { iconsEye } from 'morphico/sets/eye'
 import { useId, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { MorphIcon } from './MorphIcon'
+import { describedBy } from './field-ids'
+import { FieldFrame } from './FieldFrame'
 import styles from './TextField.module.css'
 
-type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
+export type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string
   /** Shown under the field; the form validates itself (noValidate). */
   error?: string
@@ -65,55 +67,17 @@ function Field({
 }: TextFieldProps & { trailing?: ReactNode }) {
   const fallbackId = useId()
   const inputId = id ?? fallbackId
-  const errorId = `${inputId}-error`
-  const hintId = `${inputId}-hint`
-  const describedBy = [error && errorId, hint && hintId].filter(Boolean).join(' ')
-  // Keep the last message while it fades out, so the text doesn't vanish
-  // before the animation ends.
-  const [lastError, setLastError] = useState(error)
-  if (error && error !== lastError) setLastError(error)
-
   const inputClasses = [styles.input, trailing && styles.withTrailing, error && styles.invalid, className]
   return (
-    <div className={styles.field}>
-      <div className={styles.labelRow}>
-        <label htmlFor={inputId} className={styles.label}>
-          {label}
-        </label>
-        {labelAction && <span className={styles.labelAction}>{labelAction}</span>}
-      </div>
-      {/* data-field tells a form which field (input or its button) has the focus. */}
-      <div className={styles.control} data-field={props.name}>
-        <input
-          id={inputId}
-          className={inputClasses.filter(Boolean).join(' ')}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy || undefined}
-          {...props}
-        />
-        {trailing}
-      </div>
-      {/* Error and hint share one slot. Only the error is announced as it
-          appears: a hint that counts along would be read out on every key. */}
-      <div className={styles.messages}>
-        {hint && (
-          <p
-            id={hintId}
-            className={[styles.message, styles.hint, hintOk && styles.hintOk, !error && styles.shown]
-              .filter(Boolean)
-              .join(' ')}
-          >
-            {hint}
-          </p>
-        )}
-        <p
-          id={errorId}
-          className={`${styles.message} ${styles.error} ${error ? styles.shown : ''}`}
-          aria-live="polite"
-        >
-          {error ? error : lastError}
-        </p>
-      </div>
-    </div>
+    <FieldFrame {...{ label, labelAction, error, hint, hintOk, inputId }} field={props.name}>
+      <input
+        id={inputId}
+        className={inputClasses.filter(Boolean).join(' ')}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(inputId, error, hint)}
+        {...props}
+      />
+      {trailing}
+    </FieldFrame>
   )
 }
