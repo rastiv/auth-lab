@@ -1,12 +1,11 @@
 import { AUTH_EVENT_RETENTION_DAYS } from '@shared/auth-events'
+import { LegalLayout } from './LegalLayout'
 
 const CONTACT_EMAIL = 'rastiv.bg@gmail.com'
 
 export function PrivacyPolicy() {
   return (
-    <main>
-      <h1>Privacy policy</h1>
-      <p>Last updated: 30 November 2026</p>
+    <LegalLayout title="Privacy policy" updated="5 December 2026">
       <p>
         auth-lab is an open-source reference implementation of modern authentication by Raycho
         Ivanov. Every sign-in method runs for real, and the trade-offs behind each one are
@@ -16,8 +15,9 @@ export function PrivacyPolicy() {
       <h2>What is stored</h2>
       <ul>
         <li>
-          <strong>Your account:</strong> email address, name, profile picture URL (if Google or
-          GitHub provides one), and whether your email is verified.
+          <strong>Your account:</strong> email address and whether it is verified. A name and a
+          profile picture URL only if Google or GitHub provides them: signing up here doesn't ask
+          for a name.
         </li>
         <li>
           <strong>How you sign in:</strong> a hash of your password (never the password itself).
@@ -30,7 +30,8 @@ export function PrivacyPolicy() {
         </li>
         <li>
           <strong>Sessions:</strong> a session cookie, and the IP address and browser of each
-          signed-in session.
+          signed-in session. If you tick "Remember this device" when entering a two-factor code,
+          a cookie lets that browser skip the code for 30 days.
         </li>
         <li>
           <strong>Account activity:</strong> sign-ins, failed sign-in attempts, sign-outs and
@@ -45,8 +46,9 @@ export function PrivacyPolicy() {
           browser (you can turn these emails off). It is deleted after 400 days without a sign-in.
         </li>
         <li>
-          <strong>Email links:</strong> short-lived tokens for verification, sign-in and password
-          reset links. They expire within an hour.
+          <strong>Email links and codes:</strong> short-lived tokens for verification, sign-in and
+          password reset links, and two-factor codes sent by email (stored only as a hash). They
+          expire within an hour; email codes within 5 minutes.
         </li>
       </ul>
 
@@ -85,19 +87,13 @@ export function PrivacyPolicy() {
       <p>
         To see or delete your data, email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
       </p>
-
-      <p>
-        <a href="/">Back to auth-lab</a>
-      </p>
-    </main>
+    </LegalLayout>
   )
 }
 
 export function TermsOfService() {
   return (
-    <main>
-      <h1>Terms of service</h1>
-      <p>Last updated: 20 November 2026</p>
+    <LegalLayout title="Terms of service" updated="20 November 2026">
       <ul>
         <li>
           auth-lab is a live demonstration, provided as is, without any guarantee of
@@ -112,12 +108,10 @@ export function TermsOfService() {
           Your data is handled as described in the <a href="/privacy">privacy policy</a>.
         </li>
       </ul>
+      <h2>Questions</h2>
       <p>
-        Questions: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+        Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
       </p>
-      <p>
-        <a href="/">Back to auth-lab</a>
-      </p>
-    </main>
+    </LegalLayout>
   )
 }

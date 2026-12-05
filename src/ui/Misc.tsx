@@ -24,9 +24,9 @@ export function Logo({ size = 'md' }: { size?: 'sm' | 'md' }) {
 }
 
 /** The logo with the name and what the site is, at the top of the explainer. */
-export function Brand() {
+export function Brand({ className }: { className?: string }) {
   return (
-    <div className={styles.brand}>
+    <div className={[styles.brand, className].filter(Boolean).join(' ')}>
       <Logo size="sm" />
       <div>
         <p className={styles.brandName}>
