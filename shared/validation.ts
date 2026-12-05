@@ -38,6 +38,33 @@ export const magicLinkSchema = z.object({ email })
 
 export const resetPasswordSchema = z.object({ password: newPassword })
 
+// Codes are compared after normalizeCode() (spaces out, the dash put back).
+export const oneTimeCodeSchema = z.object({
+  code: z
+    .string()
+    .check(z.minLength(1, 'Enter the 6-digit code.'), z.regex(/^\d{6}$/, 'The code is 6 digits.')),
+})
+
+export const backupCodeSchema = z.object({
+  code: z
+    .string()
+    .check(
+      z.minLength(1, 'Enter one of your backup codes.'),
+      z.regex(/^[A-Za-z0-9]{5}-[A-Za-z0-9]{5}$/, 'A backup code looks like ab3de-f9h2k.'),
+    ),
+})
+
+/**
+ * What people paste or type: apps show "123 456", and a backup code may lose
+ * its dash. Backup codes are case-sensitive, so the case stays.
+ */
+export function normalizeCode(code: string) {
+  const compact = code.replace(/\s+/g, '')
+  return /^[A-Za-z0-9]{10}$/.test(compact) && !/^\d+$/.test(compact)
+    ? `${compact.slice(0, 5)}-${compact.slice(5)}`
+    : compact
+}
+
 /** The first message for each field, e.g. { email: 'Enter your email address.' }. */
 export type FieldErrors = Partial<Record<string, string>>
 

@@ -11,6 +11,8 @@ export type WatchedForm = {
   passwordVisible: boolean
   /** Only the length: the face never needs the password itself. */
   passwordLength: number
+  /** How much of a 2FA code is typed, 0 to 1 (not the code itself). */
+  codeProgress: number
   /** The last submit failed the form's own checks (a field is wrong). */
   failed: boolean
   /** The form did its job, e.g. the account was created. */
@@ -25,21 +27,25 @@ export type WatchedForm = {
   resting?: FaceExpression
 }
 
-const TYPING_FIELDS = ['email', 'password']
+const TYPING_FIELDS = ['email', 'password', 'code']
 
-/** The link to look at: only while no one is typing in the email or password. */
+/** The link to look at: only while no one is typing in a field. */
 const hoveredLink = ({ focus, hovered }: WatchedForm) =>
   focus && TYPING_FIELDS.includes(focus) ? null : hovered
 
 // The face (and its pupils) follow the caret along the text it reads: fully
-// right after TEXT_SPAN characters.
+// right after TEXT_SPAN characters, or across a code's boxes as they fill.
 const TEXT_SPAN = 28
 const LEAN_PX = 10
 
-/** How much text the face reads along: the email, or the password once it's shown. */
-function readLength({ focus, email, passwordVisible, passwordLength }: WatchedForm) {
-  if (focus === 'email') return email.length
-  if (focus === 'password' && passwordVisible) return passwordLength
+/**
+ * How far along the field the caret is, 0 to 1: in the email, the code, or
+ * the password once it's shown. null when the face isn't reading.
+ */
+function readShare({ focus, email, passwordVisible, passwordLength, codeProgress }: WatchedForm) {
+  if (focus === 'email') return Math.min(email.length, TEXT_SPAN) / TEXT_SPAN
+  if (focus === 'password' && passwordVisible) return Math.min(passwordLength, TEXT_SPAN) / TEXT_SPAN
+  if (focus === 'code') return codeProgress
   return null
 }
 
@@ -53,6 +59,11 @@ function expressionFor(state: WatchedForm): FaceExpression {
   if (failed) return 'disappointed'
   // Eyes shut while you type a password, peeking with one eye once you show it.
   if (focus === 'password') return passwordVisible ? 'wink-right' : 'asleep'
+  // Like the email: smiling once every box is filled (the mask allows only
+  // characters that fit, so a full code has the right shape).
+  if (focus === 'code') {
+    return state.codeProgress === 0 ? 'curious' : state.codeProgress === 1 ? 'smiling' : 'focused'
+  }
   if (focus === 'email') return email === '' ? 'curious' : emailValid ? 'smiling' : 'focused'
   if (email !== '' && !emailValid) return 'confused'
   return state.resting ?? 'normal'
@@ -81,7 +92,7 @@ export function WatchingFace({
   const link = hoveredLink(state)
   const { focus, alarmed, toast } = state
   // Not reading along while it looks at a link or worries about a message.
-  const length = link || alarmed ? null : readLength(state)
+  const share = link || alarmed ? null : readShare(state)
 
   // Declared after useMorphLayer, so the face exists by the time this runs.
   useEffect(() => {
@@ -106,23 +117,22 @@ export function WatchingFace({
       guard.look(link)
     } else if (alarmed && toast) {
       guard.look(toast)
-    } else if (length !== null && field instanceof HTMLInputElement) {
+    } else if (share !== null && field instanceof HTMLInputElement) {
       const box = field.getBoundingClientRect()
-      const share = Math.min(length, TEXT_SPAN) / TEXT_SPAN
       guard.look(box.left + box.width * share, box.top + box.height / 2)
     } else {
       guard.look()
     }
-  }, [link, alarmed, toast, focus, length, form, layerRef])
+  }, [link, alarmed, toast, focus, share, form, layerRef])
 
   useEffect(() => {
     if (failures > 0) void layerRef.current?.react('shake')
   }, [failures, layerRef])
 
-  const leanX = length !== null ? (Math.min(length, TEXT_SPAN) / TEXT_SPAN - 0.5) * 2 * LEAN_PX : 0
+  const leanX = share !== null ? (share - 0.5) * 2 * LEAN_PX : 0
   // Looks down at the text it's reading and at a message under the button;
   // up and away from a hidden password.
-  const leanY = length !== null || alarmed ? 6 : focus === 'password' ? -4 : 0
+  const leanY = share !== null || alarmed ? 6 : focus === 'password' ? -4 : 0
 
   return (
     <div

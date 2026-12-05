@@ -1,18 +1,48 @@
 import {
   Cookie,
+  FileKey,
+  Hourglass,
   KeyRound,
   LockKeyhole,
   LogOut,
   Mail,
   MailCheck,
   ScanSearch,
+  ShieldAlert,
   ShieldCheck,
+  Smartphone,
   UserRound,
 } from 'lucide-react'
-import type { Flow } from './FlowDiagram'
+import type { Flow, FlowStep } from './FlowDiagram'
 
 /** The signed-out screens; each has a form on the right and a flow on the left. */
-export type Screen = 'sign-in' | 'sign-up' | 'forgot-password' | 'reset-password' | 'magic-link'
+export type Screen =
+  | 'sign-in'
+  | 'sign-up'
+  | 'forgot-password'
+  | 'reset-password'
+  | 'magic-link'
+  // The second step of a password sign-in, by the account's 2FA method.
+  | 'two-factor-app'
+  | 'two-factor-email'
+  | 'two-factor-backup'
+
+// The first two steps of either 2FA method.
+const PASSWORD_CHECKED: FlowStep = {
+  icon: LockKeyhole,
+  title: 'Password checked',
+  caption: 'Right password, but no session yet. The server waits for a second proof.',
+}
+const SIGN_IN_PENDING: FlowStep = {
+  icon: Hourglass,
+  title: 'Sign-in on hold',
+  caption: 'A signed cookie remembers who is halfway in, for 10 minutes only.',
+}
+const SESSION_REMEMBERED: FlowStep = {
+  icon: Cookie,
+  title: 'Session cookie',
+  caption: 'HttpOnly. "Remember this device" skips the code here for 30 days.',
+}
 
 // What the server really does, step by step. Keep in sync with worker/auth.ts.
 export const FLOWS: Record<Screen, Flow> = {
@@ -169,6 +199,63 @@ export const FLOWS: Record<Screen, Flow> = {
         title: 'Session cookie',
         caption: 'HttpOnly, so scripts on the page can never read it.',
       },
+    ],
+  },
+  'two-factor-app': {
+    title: 'Two-factor sign-in',
+    subtitle: 'What happens after the right password, before you are in.',
+    steps: [
+      PASSWORD_CHECKED,
+      SIGN_IN_PENDING,
+      {
+        icon: Smartphone,
+        title: 'Code from your app',
+        caption: 'Made on your phone from a shared secret and the clock. Nothing is sent to it.',
+      },
+      {
+        icon: ShieldCheck,
+        title: 'Code checked',
+        caption: 'Against the secret, stored encrypted. 5 wrong codes end this sign-in.',
+      },
+      SESSION_REMEMBERED,
+    ],
+  },
+  'two-factor-email': {
+    title: 'Two-factor sign-in by email',
+    subtitle: 'What happens after the right password, before you are in.',
+    steps: [
+      PASSWORD_CHECKED,
+      SIGN_IN_PENDING,
+      {
+        icon: MailCheck,
+        title: 'Code emailed',
+        caption: '6 random digits, stored only as a hash. Works for 5 minutes.',
+      },
+      {
+        icon: ShieldAlert,
+        title: 'The weaker option',
+        caption: 'Whoever can read your inbox gets the code too. An authenticator app avoids that.',
+      },
+      SESSION_REMEMBERED,
+    ],
+  },
+  'two-factor-backup': {
+    title: 'Signing in with a backup code',
+    subtitle: 'For a lost or broken phone, after the right password.',
+    steps: [
+      PASSWORD_CHECKED,
+      SIGN_IN_PENDING,
+      {
+        icon: FileKey,
+        title: 'A code you saved',
+        caption: 'One of 10, shown only once when you turned on two-factor authentication.',
+      },
+      {
+        icon: ShieldCheck,
+        title: 'Code checked and used up',
+        caption: 'The list is stored encrypted. Each code works once, then it is gone.',
+      },
+      SESSION_REMEMBERED,
     ],
   },
 }

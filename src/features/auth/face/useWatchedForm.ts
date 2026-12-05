@@ -11,9 +11,9 @@ function fieldOf(target: EventTarget) {
 }
 
 /**
- * Everything the face watches on a screen with an email and a password:
- * spread the returned props on the screen, the form, the two fields and the
- * face. The email lives with the caller (shared by the signed-out screens).
+ * Everything the face watches on a signed-out screen: spread the returned
+ * props on the screen, the form, its fields (email, password or a 2FA code)
+ * and the face. The email lives with the caller (shared by the signed-out screens).
  * `resting` replaces the face's 'normal' when nothing else is going on.
  */
 export function useWatchedForm(
@@ -26,6 +26,7 @@ export function useWatchedForm(
   const [passwordVisible, setPasswordVisible] = useState(false)
   // Only the length: the face never needs the password itself.
   const [passwordLength, setPasswordLength] = useState(0)
+  const [codeProgress, setCodeProgress] = useState(0)
   const [failed, setFailed] = useState(false)
   const [failures, setFailures] = useState(0)
   const [succeeded, setSucceeded] = useState(false)
@@ -45,6 +46,7 @@ export function useWatchedForm(
     emailValid: emailSchema.safeParse(email).success,
     passwordVisible,
     passwordLength,
+    codeProgress,
     failed,
     succeeded,
     hovered,
@@ -91,6 +93,7 @@ export function useWatchedForm(
       // The form was gone, and a removed field sends no blur.
       setFocus(null)
       setPasswordLength(0)
+      setCodeProgress(0)
       setPasswordVisible(false)
     },
     /** Typing again: the disappointment (and the worry) is over. */
@@ -122,6 +125,9 @@ export function useWatchedForm(
       onChange: (event: ChangeEvent<HTMLInputElement>) =>
         setPasswordLength(event.target.value.length),
       onVisibleChange: setPasswordVisible,
+    },
+    codeProps: {
+      onFill: (filled: number, total: number) => setCodeProgress(filled / total),
     },
     faceProps: { form: formRef, state, failures, faceRef },
   }

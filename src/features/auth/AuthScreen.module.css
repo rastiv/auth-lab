@@ -86,3 +86,8 @@
   color: var(--color-text-muted);
   font-size: 0.8125rem;
 }
+
+/* Between the code's error slot and the button. */
+.remember {
+  margin-bottom: 1rem;
+}
