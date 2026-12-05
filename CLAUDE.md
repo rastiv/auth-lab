@@ -50,6 +50,18 @@ A pnpm-workspace monorepo was deliberately rejected: there is a single deployabl
 - Secrets locally in `.dev.vars` (git-ignored); in production via `wrangler secret put`.
 - Tests: Vitest with `@cloudflare/vitest-pool-workers` (runs inside `workerd` with local D1).
 
+## Releases (decided 2026-12-05)
+
+No commits straight to `main`, and no `pnpm run deploy` from a laptop.
+
+1. Branch from `main`: `feature/…`, `bug/…`, `test/…` or `chore/…`.
+2. Every change adds a line under `## Unreleased` in `CHANGELOG.md`.
+3. Push the branch, open a PR; CI (`.github/workflows/ci.yml`) checks it. The user reviews, approves and merges.
+4. Release: a `release/X.Y.Z` branch + PR that bumps `version` in `package.json` and renames `## Unreleased` to `## X.Y.Z`; merge it.
+5. Tag the merged commit on `main`: `git tag -a vX.Y.Z -m "vX.Y.Z"` + `git push origin vX.Y.Z`. `.github/workflows/deploy.yml` re-runs the checks, refuses to deploy unless the tag matches `package.json` and `CHANGELOG.md` has `## X.Y.Z`, then applies D1 migrations (remote) and deploys.
+
+The `production` environment (secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) only accepts `v*` tags.
+
 ## Roadmap
 
 1. **Prototype:** scaffold, Better-Auth + D1 + Drizzle, email/password sign-up + sign-in with PBKDF2; measure CPU time.
