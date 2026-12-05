@@ -93,7 +93,7 @@
 }
 
 /* Browsers paint autofilled fields; this one must stay see-through. */
-.input:autofill {
+.input:-webkit-autofill {
   -webkit-text-fill-color: transparent;
   transition: background-color 600000s 0s;
 }

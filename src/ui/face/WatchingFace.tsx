@@ -1,6 +1,6 @@
 import { face, type Face, type FaceExpression } from 'morphico'
 import { useEffect, type CSSProperties, type RefObject } from 'react'
-import { useMorphLayer } from '@/ui/useMorphLayer'
+import { useMorphLayer } from '../useMorphLayer'
 import styles from './WatchingFace.module.css'
 
 export type WatchedForm = {
@@ -9,7 +9,7 @@ export type WatchedForm = {
   email: string
   emailValid: boolean
   passwordVisible: boolean
-  /** Only the length: the face never needs the password itself. */
+  /** Of the focused password field. Only the length: the face never needs the password itself. */
   passwordLength: number
   /** How much of a 2FA code is typed, 0 to 1 (not the code itself). */
   codeProgress: number
@@ -27,11 +27,18 @@ export type WatchedForm = {
   resting?: FaceExpression
 }
 
-const TYPING_FIELDS = ['email', 'password', 'code']
+/**
+ * What kind of field has the focus. Any field with "password" in its name is
+ * one (e.g. currentPassword, newPassword on the account page).
+ */
+function kindOf(focus: string | null) {
+  if (focus === 'email' || focus === 'code') return focus
+  if (focus && /password/i.test(focus)) return 'password'
+  return null
+}
 
 /** The link to look at: only while no one is typing in a field. */
-const hoveredLink = ({ focus, hovered }: WatchedForm) =>
-  focus && TYPING_FIELDS.includes(focus) ? null : hovered
+const hoveredLink = ({ focus, hovered }: WatchedForm) => (kindOf(focus) ? null : hovered)
 
 // The face (and its pupils) follow the caret along the text it reads: fully
 // right after TEXT_SPAN characters, or across a code's boxes as they fill.
@@ -43,15 +50,17 @@ const LEAN_PX = 10
  * the password once it's shown. null when the face isn't reading.
  */
 function readShare({ focus, email, passwordVisible, passwordLength, codeProgress }: WatchedForm) {
-  if (focus === 'email') return Math.min(email.length, TEXT_SPAN) / TEXT_SPAN
-  if (focus === 'password' && passwordVisible) return Math.min(passwordLength, TEXT_SPAN) / TEXT_SPAN
-  if (focus === 'code') return codeProgress
+  const kind = kindOf(focus)
+  if (kind === 'email') return Math.min(email.length, TEXT_SPAN) / TEXT_SPAN
+  if (kind === 'password' && passwordVisible) return Math.min(passwordLength, TEXT_SPAN) / TEXT_SPAN
+  if (kind === 'code') return codeProgress
   return null
 }
 
 /** What the face shows follows from the form, most important first. */
 function expressionFor(state: WatchedForm): FaceExpression {
-  const { focus, email, emailValid, passwordVisible, failed } = state
+  const { email, emailValid, passwordVisible, failed } = state
+  const focus = kindOf(state.focus)
   const link = hoveredLink(state)
   if (state.succeeded) return 'excited'
   if (link) return link.dataset.face as FaceExpression
@@ -132,7 +141,7 @@ export function WatchingFace({
   const leanX = share !== null ? (share - 0.5) * 2 * LEAN_PX : 0
   // Looks down at the text it's reading and at a message under the button;
   // up and away from a hidden password.
-  const leanY = share !== null || alarmed ? 6 : focus === 'password' ? -4 : 0
+  const leanY = share !== null || alarmed ? 6 : kindOf(focus) === 'password' ? -4 : 0
 
   return (
     <div

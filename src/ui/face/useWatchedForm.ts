@@ -11,9 +11,9 @@ function fieldOf(target: EventTarget) {
 }
 
 /**
- * Everything the face watches on a signed-out screen: spread the returned
- * props on the screen, the form, its fields (email, password or a 2FA code)
- * and the face. The email lives with the caller (shared by the signed-out screens).
+ * Everything the face watches on a form: spread the returned props on the
+ * screen, the form, its fields (email, passwords or a 2FA code) and the face.
+ * The email lives with the caller (shared by the signed-out screens).
  * `resting` replaces the face's 'normal' when nothing else is going on.
  */
 export function useWatchedForm(
@@ -24,8 +24,8 @@ export function useWatchedForm(
   const formRef = useRef<HTMLFormElement>(null)
   const [focus, setFocus] = useState<string | null>(null)
   const [passwordVisible, setPasswordVisible] = useState(false)
-  // Only the length: the face never needs the password itself.
-  const [passwordLength, setPasswordLength] = useState(0)
+  // Only the lengths, per field name: the face never needs a password itself.
+  const [passwordLengths, setPasswordLengths] = useState<Record<string, number>>({})
   const [codeProgress, setCodeProgress] = useState(0)
   const [failed, setFailed] = useState(false)
   const [failures, setFailures] = useState(0)
@@ -45,7 +45,7 @@ export function useWatchedForm(
     email,
     emailValid: emailSchema.safeParse(email).success,
     passwordVisible,
-    passwordLength,
+    passwordLength: (focus && passwordLengths[focus]) || 0,
     codeProgress,
     failed,
     succeeded,
@@ -57,7 +57,8 @@ export function useWatchedForm(
 
   return {
     email,
-    passwordLength,
+    /** How long the password typed in a field is, e.g. for "8 more to go". */
+    passwordLength: (name = 'password') => passwordLengths[name] ?? 0,
     /** A submit failed: the face is disappointed and shakes its head. */
     fail() {
       setFailed(true)
@@ -92,7 +93,7 @@ export function useWatchedForm(
       setEmail('')
       // The form was gone, and a removed field sends no blur.
       setFocus(null)
-      setPasswordLength(0)
+      setPasswordLengths({})
       setCodeProgress(0)
       setPasswordVisible(false)
     },
@@ -122,8 +123,8 @@ export function useWatchedForm(
       onChange: (event: ChangeEvent<HTMLInputElement>) => setEmail(event.target.value),
     },
     passwordProps: {
-      onChange: (event: ChangeEvent<HTMLInputElement>) =>
-        setPasswordLength(event.target.value.length),
+      onChange: ({ target }: ChangeEvent<HTMLInputElement>) =>
+        setPasswordLengths((lengths) => ({ ...lengths, [target.name]: target.value.length })),
       onVisibleChange: setPasswordVisible,
     },
     codeProps: {

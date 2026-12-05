@@ -1,4 +1,4 @@
-import type { Screen } from './layout/flows'
+import type { Screen } from './flows'
 
 /** What every signed-out screen gets from SignedOut. */
 export type ScreenProps = {

@@ -1,0 +1,90 @@
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+}
+
+.disabled {
+  cursor: default;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  line-height: 1.35;
+}
+
+.label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.description {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.control {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 2.5rem;
+  height: 1.5rem;
+}
+
+/* Invisible but real: it takes the clicks, the focus and the keyboard. */
+.input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.track {
+  position: relative;
+  border-radius: 999px;
+  background: var(--color-border-strong);
+  transition: background-color 150ms;
+}
+
+/* The thumb. */
+.track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 25%);
+  transition: transform 150ms;
+}
+
+.input:checked + .track {
+  background: var(--color-primary);
+}
+
+.input:checked + .track::after {
+  transform: translateX(1rem);
+}
+
+.input:focus-visible + .track {
+  box-shadow: 0 0 0 3px var(--color-focus);
+}
+
+.input:disabled + .track {
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track,
+  .track::after {
+    transition: none;
+  }
+}

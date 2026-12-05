@@ -1,16 +1,21 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@shared/password-policy'
+import { KeyRound } from 'lucide-react'
+import { useState, type ComponentType } from 'react'
 import { authClient } from '@/lib/auth-client'
 import { useTurnstile } from '@/lib/use-turnstile'
-import { TwoFactorSetting } from './TwoFactorSetting'
+import { GitHubIcon, GoogleIcon } from '@/ui/brand-icons'
+import { Button } from '@/ui/Button'
+import { Alert } from '@/ui/Misc'
+import styles from './Account.module.css'
+import { ChangePasswordDialog } from './ChangePasswordDialog'
+import { Section } from './Section'
+import type { Account } from './use-accounts'
 
-type Account = NonNullable<Awaited<ReturnType<typeof authClient.listAccounts>>['data']>[number]
-
-const METHODS = [
-  { providerId: 'credential', label: 'Password' },
-  { providerId: 'google', label: 'Google' },
-  { providerId: 'github', label: 'GitHub' },
-] as const
+// Icons are sized by .rowIcon: the brand marks and Lucide's take different props.
+const METHODS: { providerId: string; label: string; icon: ComponentType }[] = [
+  { providerId: 'credential', label: 'Password', icon: KeyRound },
+  { providerId: 'google', label: 'Google', icon: GoogleIcon },
+  { providerId: 'github', label: 'GitHub', icon: GitHubIcon },
+]
 
 const UNLINK_ERRORS: Record<string, string> = {
   // Better-Auth only allows this within a day of signing in (session.freshAge).
@@ -19,140 +24,89 @@ const UNLINK_ERRORS: Record<string, string> = {
   FAILED_TO_UNLINK_LAST_ACCOUNT: "You can't remove your only sign-in method.",
 }
 
-/** One row per sign-in method: each is a row in the account table. */
+/**
+ * One row per sign-in method (each is a row in the account table). Only
+ * actions that can work are shown: no "Remove" for the only method.
+ */
 export function SignInMethods({
   email,
-  twoFactorEnabled,
+  accounts,
+  error: loadError,
+  reload,
 }: {
   email: string
-  twoFactorEnabled: boolean
+  accounts: Account[] | undefined
+  error: string | undefined
+  reload: () => void
 }) {
-  const [accounts, setAccounts] = useState<Account[]>()
   const [error, setError] = useState<string>()
-  const [version, setVersion] = useState(0)
-
-  useEffect(() => {
-    let ignore = false
-    authClient.listAccounts().then(({ data, error }) => {
-      if (ignore) return
-      setAccounts(data ?? [])
-      setError(error?.message)
-    })
-    return () => {
-      ignore = true
-    }
-  }, [version])
+  const [changing, setChanging] = useState(false)
 
   async function unlink(account: Account) {
     const { error } = await authClient.unlinkAccount({ accountId: account.id })
-    if (error) setError(UNLINK_ERRORS[error.code ?? ''] ?? error.message)
-    else setVersion((n) => n + 1)
+    if (error) return setError(UNLINK_ERRORS[error.code ?? ''] ?? error.message)
+    setError(undefined)
+    reload()
   }
 
-  if (!accounts) return <p>Loading sign-in methods...</p>
-
-  const onlyOne = accounts.length === 1
+  // The server refuses to remove the last method too.
+  const removable = (accounts?.length ?? 0) > 1
+  const shownError = error ?? loadError
 
   return (
-    <section>
-      <h2>Sign-in methods</h2>
-      <ul>
-        {METHODS.map(({ providerId, label }) => {
-          const account = accounts.find((a) => a.providerId === providerId)
-          return (
-            <li key={providerId}>
-              <strong>{label}</strong>{' '}
-              {account ? (
-                <>
-                  connected{' '}
-                  {providerId === 'credential' && <ChangePassword />}
-                  {/* The server enforces this too; disabling just explains it up front. */}
-                  <button
-                    onClick={() => unlink(account)}
-                    disabled={onlyOne}
-                    title={onlyOne ? "You can't remove your only sign-in method." : undefined}
-                  >
-                    Remove
-                  </button>
-                  {providerId === 'credential' && <TwoFactorSetting enabled={twoFactorEnabled} />}
-                </>
-              ) : providerId === 'credential' ? (
-                <>
-                  <SetPassword email={email} />
-                  <p>Two-factor authentication protects password sign-in: set a password to use it.</p>
-                </>
-              ) : (
-                // No "Connect" button: signing in with a provider account that
-                // uses the same verified email links it automatically.
-                <span>
-                  not used yet. Sign in with {label} using {email} and it's added here.
-                </span>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-      <p>
-        Magic links always work with your verified email, so they aren't a separate method here.
-      </p>
-      {error && <p role="alert">{error}</p>}
-    </section>
-  )
-}
-
-/**
- * Needs the current password, so a stolen session alone can't lock you out.
- * This device stays signed in; every other session is revoked.
- */
-function ChangePassword() {
-  const [open, setOpen] = useState(false)
-  const [error, setError] = useState<string>()
-  const [changed, setChanged] = useState(false)
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    const { error } = await authClient.changePassword({
-      currentPassword: String(form.get('currentPassword')),
-      newPassword: String(form.get('newPassword')),
-      revokeOtherSessions: true,
-    })
-    setError(error?.message)
-    if (!error) {
-      setChanged(true)
-      setOpen(false)
-    }
-  }
-
-  if (changed && !open) {
-    return <span>Password changed; other devices were signed out. </span>
-  }
-  if (!open) return <button onClick={() => setOpen(true)}>Change</button>
-
-  return (
-    <form onSubmit={handleSubmit}>
-      <input
-        name="currentPassword"
-        type="password"
-        placeholder="Current password"
-        autoComplete="current-password"
-        required
-      />
-      <input
-        name="newPassword"
-        type="password"
-        placeholder="New password"
-        autoComplete="new-password"
-        minLength={PASSWORD_MIN_LENGTH}
-        maxLength={PASSWORD_MAX_LENGTH}
-        required
-      />
-      <button type="submit">Change password</button>
-      <button type="button" onClick={() => setOpen(false)}>
-        Cancel
-      </button>
-      {error && <p role="alert">{error}</p>}
-    </form>
+    <Section topic="methods" title="Sign-in methods">
+      {!accounts ? (
+        <p className={styles.note}>Loading…</p>
+      ) : (
+        <ul className={styles.list}>
+          {METHODS.map(({ providerId, label, icon: Icon }) => {
+            const account = accounts.find((a) => a.providerId === providerId)
+            const isPassword = providerId === 'credential'
+            return (
+              <li key={providerId} className={styles.item}>
+                <div className={styles.row}>
+                  <span className={styles.rowIcon}>
+                    <Icon />
+                  </span>
+                  <div className={styles.rowText}>
+                    <p className={styles.rowTitle}>{label}</p>
+                    {/* How to connect one is in "How it works": no "Connect"
+                        button, a sign-in with the same verified email links it. */}
+                    <p className={styles.rowMeta}>
+                      {account ? (isPassword ? 'Set' : 'Connected') : isPassword ? 'Not set' : 'Not connected'}
+                    </p>
+                  </div>
+                  <div className={styles.rowActions}>
+                    {account && isPassword && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        data-topic="password"
+                        onClick={() => setChanging(true)}
+                      >
+                        Change
+                      </Button>
+                    )}
+                    {account && removable && (
+                      <Button variant="secondary" size="sm" onClick={() => unlink(account)}>
+                        Remove
+                      </Button>
+                    )}
+                    {!account && isPassword && <SetPassword email={email} />}
+                  </div>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {changing && <ChangePasswordDialog email={email} onClose={() => setChanging(false)} />}
+      {shownError && (
+        <div className={styles.message}>
+          <Alert tone="error">{shownError}</Alert>
+        </div>
+      )}
+    </Section>
   )
 }
 
@@ -176,15 +130,15 @@ function SetPassword({ email }: { email: string }) {
     setSent(!error)
   }
 
-  if (sent) return <span>We emailed you a link to set a password.</span>
+  if (sent) return <span className={styles.rowMeta}>Check your inbox for the link.</span>
 
   return (
-    <>
+    <span className={styles.setPassword} data-topic="set-password">
       {captcha.widget}
-      <button onClick={handleClick} disabled={!captcha.token}>
+      <Button variant="secondary" size="sm" onClick={handleClick} disabled={!captcha.token}>
         {captcha.token ? 'Set a password' : 'Verifying…'}
-      </button>
-      {error && <span role="alert"> {error}</span>}
-    </>
+      </Button>
+      {error && <span role="alert">{error}</span>}
+    </span>
   )
 }

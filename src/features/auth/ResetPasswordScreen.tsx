@@ -1,15 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { passwordHint } from '@shared/password-hint'
 import { PASSWORD_MIN_LENGTH } from '@shared/password-policy'
 import { resetPasswordSchema, validate, type FieldErrors } from '@shared/validation'
 import { authClient } from '@/lib/auth-client'
 import { Button, LinkButton } from '@/ui/Button'
+import { faceFor } from '@/ui/face/face-links'
+import { useWatchedForm } from '@/ui/face/useWatchedForm'
+import { WatchingFace } from '@/ui/face/WatchingFace'
 import { PasswordField } from '@/ui/TextField'
 import { Toast } from '@/ui/Toast'
 import styles from './AuthScreen.module.css'
-import { faceFor } from './face/face-links'
-import { useWatchedForm } from './face/useWatchedForm'
-import { WatchingFace } from './face/WatchingFace'
-import { passwordHint } from './password-hint'
 import type { ScreenProps } from './screen-props'
 
 /**
@@ -159,8 +159,8 @@ export function ResetPasswordScreen({
             autoComplete="new-password"
             placeholder="Choose a new password"
             error={fieldErrors.password}
-            hint={passwordHint(watched.passwordLength)}
-            hintOk={watched.passwordLength >= PASSWORD_MIN_LENGTH}
+            hint={passwordHint(watched.passwordLength())}
+            hintOk={watched.passwordLength() >= PASSWORD_MIN_LENGTH}
             required
           />
           {/* The toast drops down from the button, under it. */}

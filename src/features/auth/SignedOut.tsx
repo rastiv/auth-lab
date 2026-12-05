@@ -1,7 +1,7 @@
 import { useState } from 'react'
+import { ExplainerLayout } from '@/ui/ExplainerLayout'
+import { FLOWS, type Screen } from './flows'
 import { ForgotPasswordScreen } from './ForgotPasswordScreen'
-import { AuthLayout } from './layout/AuthLayout'
-import { FLOWS, type Screen } from './layout/flows'
 import { MagicLinkScreen } from './MagicLinkScreen'
 import { ResetPasswordScreen } from './ResetPasswordScreen'
 import { SignInScreen } from './SignInScreen'
@@ -48,7 +48,7 @@ export function SignedOut({
   const shared = { onNavigate: navigate, email, onEmailChange: setEmail }
 
   return (
-    <AuthLayout flow={FLOWS[screen]}>
+    <ExplainerLayout flow={FLOWS[screen]}>
       {screen === 'sign-in' ? (
         <SignInScreen {...shared} error={error} />
       ) : screen === 'sign-up' ? (
@@ -76,6 +76,6 @@ export function SignedOut({
       ) : (
         <MagicLinkScreen {...shared} error={magicLinkError} />
       )}
-    </AuthLayout>
+    </ExplainerLayout>
   )
 }

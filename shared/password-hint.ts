@@ -1,4 +1,4 @@
-import { PASSWORD_MIN_LENGTH } from '@shared/password-policy'
+import { PASSWORD_MIN_LENGTH } from './password-policy'
 
 /** Counts along as a new password is typed, so the minimum is no surprise. */
 export function passwordHint(length: number) {

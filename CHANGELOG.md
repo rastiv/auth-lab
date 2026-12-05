@@ -28,5 +28,11 @@ major = a change that breaks existing accounts or sign-in flows.
   own step-by-step explanation. The code is typed into a row of boxes (one per character; pasting "123 456" or a
   backup code without its dash works), and Better-Auth's errors (wrong code, expired code, too many tries, locked
   account) are shown in plain words. "Remember this device for 30 days" is a checkbox.
+- New design for the account page, in the same two panels as sign-in, in the style of a settings page: sign-in
+  methods, two-factor authentication, sign-in alerts, signed-in devices and recent activity, each a heading over one
+  box of short rows that offers only the actions that can work. Each heading has a "How it works" link that shows
+  its explanation in the side panel (and scrolls to it on phones). Changing the password and turning 2FA on or off
+  open a dialog in the style of the sign-in screens, face included; 2FA setup shows the key under the QR code for when
+  scanning isn't possible, and the backup codes can be copied at once.
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this
   file has an entry for that version. Pull requests and pushes to `main` are checked but not deployed.
