@@ -96,7 +96,11 @@ export function WatchingFace({
   /** Gets the face, for movements the form times itself (a shake before a toast). */
   faceRef?: RefObject<Face | null>
 }) {
-  const { hostRef, layerRef } = useMorphLayer<Face>((element) => face(element, 'normal'))
+  // Transparent pupils are cut out of the eyes: whatever is behind the face
+  // (a screen, a dialog, either theme) shows through.
+  const { hostRef, layerRef } = useMorphLayer<Face>((element) =>
+    face(element, 'normal', { pupilColor: 'transparent' }),
+  )
   const expression = expressionFor(state)
   const link = hoveredLink(state)
   const { focus, alarmed, toast } = state
