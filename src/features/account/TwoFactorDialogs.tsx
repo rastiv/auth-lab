@@ -95,6 +95,7 @@ export function TurnOnTwoFactorDialog({ email, onClose }: { email: string; onClo
     await busy.stop()
     if (error) {
       setPasswordError(messageOf(error))
+      if (error.code === 'INVALID_PASSWORD') watched.clearPassword()
       return watched.fail()
     }
     if (data.method === 'totp') {
@@ -118,6 +119,7 @@ export function TurnOnTwoFactorDialog({ email, onClose }: { email: string; onClo
     await busy.stop()
     if (error) {
       setCodeError(messageOf(error))
+      if (error.code === 'INVALID_CODE') watched.clearCode()
       return watched.fail()
     }
     setStep('codes')
@@ -209,6 +211,9 @@ export function TurnOnTwoFactorDialog({ email, onClose }: { email: string; onClo
           <QrCode totpURI={setup.totpURI} />
           <CodeField
             {...watched.codeProps}
+            // A new key after a wrong code: empty boxes (see clearCode).
+            key={watched.codeResets}
+            autoFocus
             label="The 6-digit code the app shows"
             name="code"
             mask="999999"
@@ -275,6 +280,7 @@ export function TurnOffTwoFactorDialog({ email, onClose }: { email: string; onCl
     await busy.stop()
     if (error) {
       setPasswordError(messageOf(error))
+      if (error.code === 'INVALID_PASSWORD') watched.clearPassword()
       return watched.fail()
     }
     onClose()

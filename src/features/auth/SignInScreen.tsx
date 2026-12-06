@@ -82,6 +82,10 @@ export function SignInScreen({
       return onNavigate('two-factor-email')
     }
     if (!error) return
+    // Only a wrong password goes; after a rate limit or an unverified email
+    // the password was fine. The email stays: it isn't a secret, and it's on
+    // screen anyway.
+    if (error.code === 'INVALID_EMAIL_OR_PASSWORD') watched.clearPassword()
     // A failed captcha is a 403 too, so match on the code.
     void serverError(
       error.code === 'EMAIL_NOT_VERIFIED'

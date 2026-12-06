@@ -125,6 +125,8 @@ export function PasswordDialog({
       const field = known?.field ?? 'newPassword'
       setFieldErrors({ [field]: message })
       watched.fail()
+      // A wrong current password goes (the new one stays: nothing's wrong with it).
+      if (error.code === 'INVALID_PASSWORD') return watched.clearPassword(field)
       const input = form.elements.namedItem(field)
       if (input instanceof HTMLInputElement) input.focus()
       return

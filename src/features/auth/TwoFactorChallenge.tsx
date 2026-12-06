@@ -88,6 +88,8 @@ export function TwoFactorChallenge({
     // the button keeps saying "Verifying…" until then.
     if (!error) return
     await submitting.stop()
+    // Wrong, expired or used up: the code is no good any more.
+    if (error.code && ERROR_MESSAGES[error.code]) watched.clearCode()
     void serverError(
       (error.code && ERROR_MESSAGES[error.code]) ?? error.message ?? 'Could not verify the code.',
     )
@@ -134,6 +136,8 @@ export function TwoFactorChallenge({
       >
         <CodeField
           {...watched.codeProps}
+          // A new key after a wrong code: empty boxes (see clearCode).
+          key={watched.codeResets}
           label={isBackupCode ? 'Backup code' : 'Code'}
           name="code"
           mask={isBackupCode ? '*****-*****' : '999999'}

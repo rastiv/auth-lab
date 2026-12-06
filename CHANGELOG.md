@@ -62,5 +62,8 @@ major = a change that breaks existing accounts or sign-in flows.
   check no longer shows in the button ("Verifying you are human…"): the form can be sent at once, and if the check
   isn't done yet the button waits for it; if it fails, a toast says so.
   Sending a form again sends its error toast away at once.
+- A wrong password is cleared from its field, with the caret put back in it (sign in, change password, turning 2FA
+  on or off), so a near-miss of the real password doesn't stay on screen a click on the eye away. The email stays.
+  A wrong, expired or used-up 2FA code empties its boxes too.
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this
   file has an entry for that version. Pull requests and pushes to `main` are checked but not deployed.
