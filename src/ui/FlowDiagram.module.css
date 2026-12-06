@@ -21,6 +21,22 @@
   box-shadow: var(--shadow-card);
   -webkit-backdrop-filter: blur(14px) saturate(150%);
   backdrop-filter: blur(14px) saturate(150%);
+  /* Comes in from a little above, one after another (FlowDiagram sets the
+     delays): with STAGGER_MS, 500ms from the first to the last one settled. */
+  animation: step-in 300ms cubic-bezier(0.33, 1, 0.68, 1) both;
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step {
+    animation: none;
+  }
 }
 
 /* No blur (an old browser): nearly opaque, so the text stays readable. */

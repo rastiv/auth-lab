@@ -14,11 +14,15 @@ export type Flow = {
   steps: FlowStep[]
 }
 
+/** The steps come in one after another, the last one this long after the first begins. */
+const STAGGER_MS = 200
+
 export function FlowDiagram({ steps }: { steps: FlowStep[] }) {
+  const gap = steps.length > 1 ? STAGGER_MS / (steps.length - 1) : 0
   return (
     <ol className={styles.steps}>
-      {steps.map(({ icon: Icon, title, caption }) => (
-        <li key={title} className={styles.step}>
+      {steps.map(({ icon: Icon, title, caption }, index) => (
+        <li key={title} className={styles.step} style={{ animationDelay: `${index * gap}ms` }}>
           <span className={styles.icon}>
             <Icon size={18} aria-hidden />
           </span>

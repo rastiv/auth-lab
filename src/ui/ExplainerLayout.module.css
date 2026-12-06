@@ -26,35 +26,26 @@
   padding: 3rem 2.5rem 2.5rem;
 }
 
-/* The flow and its title: fills the room under the brand, fades in when it changes. */
+/* The flow and its title (ExplainerTitle): fills the room under the brand. */
 .flow {
   display: flex;
   flex: 1;
   flex-direction: column;
   justify-content: space-between;
   gap: 2rem;
-  animation: fade-in 240ms ease-out;
 }
 
-@keyframes fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
+/* The steps, centred in it by FlowDiagram. */
+.steps {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
 }
 
-.explainerText {
-  text-align: center;
-}
-
-.explainerTitle {
-  font-size: 1.375rem;
-  font-weight: 600;
-}
-
-.explainerSubtitle {
-  margin-top: 0.25rem;
-  color: var(--color-text-muted);
+/* On their way out (STEPS_OUT_MS), before the next ones come in. */
+.leaving {
+  opacity: 0;
+  transition: opacity 300ms ease;
 }
 
 /* The card's look: each FormCard, or the wide page's panel. */
@@ -171,11 +162,5 @@
 
   .wide {
     padding-inline: 1.25rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .flow {
-    animation: none;
   }
 }
