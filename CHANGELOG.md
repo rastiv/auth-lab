@@ -78,6 +78,10 @@ major = a change that breaks existing accounts or sign-in flows.
 - The explanation changes in step with the form: its title and subtitle slide into the seam between them (the
   title down, the subtitle up) and, after a short pause, out of it again; the steps fade out and the new ones drop
   in one after another.
+- Phones: the brand heads the page, above the form, with its tagline on one line (it was under the form, at the
+  top of the explanation). Every form's card is as tall as the tallest one, so the page under it no longer jumps
+  when a swap ends. Under the form, the explanation's title comes before its steps, and both come in when they are
+  scrolled to, not unseen while out of sight.
 - Development: one workerd version for the dev server, wrangler and the tests (a pnpm override), so the tests run
   on Windows with Smart App Control, which blocked the newer build the test plugin brought in.
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this

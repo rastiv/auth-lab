@@ -33,6 +33,11 @@
   }
 }
 
+/* Held at its start (out of sight) until it may come in. */
+.waiting .step {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .step {
     animation: none;

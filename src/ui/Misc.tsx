@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import styles from './Misc.module.css'
 
 export function Divider({ children }: { children: ReactNode }) {
@@ -19,20 +19,22 @@ export function Alert({ tone, children }: { tone: 'error' | 'success'; children:
  * through (and the rings behind the explanation). Also public/favicon.svg.
  */
 export function Logo({ size = 'md' }: { size?: 'sm' | 'md' }) {
+  // Each copy its own gradient: url(#id) finds the first element with that
+  // id, and in a hidden copy (display: none) its gradient paints nothing.
+  const gradient = useId()
   return (
     <svg
       viewBox="0 0 32 32"
       className={`${styles.logo} ${size === 'sm' ? styles.logoSmall : ''}`}
       aria-hidden="true"
     >
-      {/* A fixed id: every copy of the logo defines the same gradient. */}
       <defs>
-        <linearGradient id="logo-tile" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#7c3aed" />
           <stop offset="1" stopColor="#3b82f6" />
         </linearGradient>
       </defs>
-      <rect width="32" height="32" rx="8" fill="url(#logo-tile)" />
+      <rect width="32" height="32" rx="8" fill={`url(#${gradient})`} />
       <g fill="none" stroke="#fff" strokeLinecap="round" strokeWidth="2">
         <path d="M8.2 21.5A9 9 0 1 1 24.6 19" strokeOpacity=".45" />
         <path d="M11.4 19.4A5.3 5.3 0 1 1 21.2 17.4" strokeOpacity=".75" />

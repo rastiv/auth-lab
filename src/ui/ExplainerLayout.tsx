@@ -6,6 +6,7 @@ import { FlowDiagram, type Flow } from './FlowDiagram'
 import { Brand } from './Misc'
 import { ThemeToggle } from './ThemeToggle'
 import { useOutThenIn } from './useOutThenIn'
+import { useWaitForView } from './useWaitForView'
 
 /** The old steps fading out (as `.leaving` in the CSS), and the empty moment after. */
 const STEPS_OUT_MS = 300
@@ -32,21 +33,35 @@ export function ExplainerLayout({
 }) {
   // The old steps fade out, and after a pause the new ones come in.
   const steps = useOutThenIn(flow.steps, flow.title, STEPS_OUT_MS + STEPS_PAUSE_MS)
+  // Out of sight (under the form on a phone), they wait to come in until they're scrolled to.
+  const { watch: watchSteps, waiting: stepsWaiting } = useWaitForView<HTMLDivElement>(steps.shownKey)
 
   return (
     <div className={styles.page}>
+      {/* One column (a phone): the brand heads the page, above the form, and
+          the explanation goes under the form without it. */}
+      <Brand className={styles.pageBrand} />
       <aside
         id={EXPLAINER_ID}
         className={`${styles.panel} ${styles.explainer}`}
         aria-label="How it works"
       >
-        <Brand />
+        <Brand className={styles.explainerBrand} />
         <div className={styles.flow}>
-          {/* Keyed: the next steps are new ones, so they come in (FlowDiagram). */}
-          <div key={steps.shownKey} className={`${styles.steps} ${steps.leaving ? styles.leaving : ''}`}>
-            <FlowDiagram steps={steps.shown} />
+          <div ref={watchSteps} className={styles.steps}>
+            {/* Keyed: the next steps are new ones, so they come in (FlowDiagram). */}
+            <div
+              key={steps.shownKey}
+              className={`${styles.stepSet} ${steps.leaving ? styles.leaving : ''}`}
+            >
+              <FlowDiagram steps={steps.shown} waiting={stepsWaiting} />
+            </div>
           </div>
-          <ExplainerTitle title={flow.title} subtitle={flow.subtitle} />
+          <ExplainerTitle
+            title={flow.title}
+            subtitle={flow.subtitle}
+            className={styles.explainerTitle}
+          />
         </div>
       </aside>
       <main
