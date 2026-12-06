@@ -9,7 +9,6 @@ import {
 } from '@shared/validation'
 import { authClient } from '@/lib/auth-client'
 import { Button, LinkButton } from '@/ui/Button'
-import { useBusy } from '@/ui/useBusy'
 import { Checkbox } from '@/ui/Checkbox'
 import { CodeField } from '@/ui/CodeField'
 import { faceFor } from '@/ui/face/face-links'
@@ -48,9 +47,9 @@ export function TwoFactorChallenge({
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   // As on sign-in: checked from the first submit on, then on every change.
   const [checking, setChecking] = useState(false)
-  const submitting = useBusy()
   const [resent, setResent] = useState(false)
   const watched = useWatchedForm(email, onEmailChange)
+  const submitting = watched.busy
   const { serverError } = watched
   const schema = isBackupCode ? backupCodeSchema : oneTimeCodeSchema
 

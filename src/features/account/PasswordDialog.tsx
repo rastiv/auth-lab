@@ -9,7 +9,6 @@ import {
 } from '@shared/validation'
 import { authClient } from '@/lib/auth-client'
 import { Button } from '@/ui/Button'
-import { useBusy } from '@/ui/useBusy'
 import { Dialog } from '@/ui/Dialog'
 import { useWatchedForm } from '@/ui/face/useWatchedForm'
 import { WatchingFace } from '@/ui/face/WatchingFace'
@@ -79,9 +78,9 @@ export function PasswordDialog({
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   // As on the signed-out forms: checked from the first submit on.
   const [checking, setChecking] = useState(false)
-  const saving = useBusy()
   const [done, setDone] = useState(false)
   const watched = useWatchedForm(email, keepEmail)
+  const saving = watched.busy
   const newLength = watched.passwordLength('newPassword')
   const text = TEXT[mode]
 

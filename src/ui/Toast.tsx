@@ -2,8 +2,11 @@ import { CircleAlert } from 'lucide-react'
 import { useState, type AnimationEvent, type CSSProperties, type Ref } from 'react'
 import styles from './Toast.module.css'
 
-/** How long a toast stays, while the mouse isn't on it. */
-const VISIBLE_MS = 9000
+/**
+ * How long a toast stays, while the mouse isn't on it. Messages are one short
+ * line, and hovering pauses the time for a slow reader, so this needn't be long.
+ */
+const VISIBLE_MS = 6000
 
 /**
  * An error bubble that drops down from what its parent wraps (e.g. the submit
