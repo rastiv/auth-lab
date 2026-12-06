@@ -67,6 +67,6 @@ major = a change that breaks existing accounts or sign-in flows.
   A wrong, expired or used-up 2FA code empties its boxes too.
 - While a form waits for the server, the face watches its button, wide-eyed, then worries or nods at the answer.
 - New page background: a violet glow with faint rings behind the explanation (drawn in CSS, no image to download).
-  The explanation has no box of its own any more; its steps float on the glow, next to the form's card.
+  The explanation has no box of its own any more; its steps are frosted glass cards over the glow, with violet icons.
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this
   file has an entry for that version. Pull requests and pushes to `main` are checked but not deployed.

@@ -1,5 +1,4 @@
 .steps {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
@@ -9,26 +8,37 @@
   list-style: none;
 }
 
-/* The dashed line that links the step icons. */
-.steps::before {
-  content: '';
-  position: absolute;
-  top: 1.5rem;
-  bottom: 1.5rem;
-  left: calc(0.625rem + 1.125rem);
-  border-left: 1px dashed var(--color-border-strong);
-}
-
+/* Frosted glass: the page's glow shows through, blurred. */
 .step {
   position: relative;
   display: flex;
   align-items: center;
   gap: 0.75rem;
   padding: 0.625rem 0.875rem 0.625rem 0.625rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-glass-border);
   border-radius: 12px;
-  background: var(--color-surface);
+  background: var(--color-glass);
   box-shadow: var(--shadow-card);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+}
+
+/* No blur (an old browser): nearly opaque, so the text stays readable. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .step {
+    background: var(--color-surface);
+  }
+}
+
+/* The dashed line that links the step icons: one piece in each gap, since a
+   line behind the cards would show through the glass. */
+.step + .step::before {
+  content: '';
+  position: absolute;
+  bottom: calc(100% + 1px);
+  left: calc(0.625rem + 1.125rem - 0.5px);
+  height: 1.25rem;
+  border-left: 1px dashed var(--color-border-strong);
 }
 
 .icon {
@@ -37,10 +47,10 @@
   place-items: center;
   width: 2.25rem;
   height: 2.25rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-icon-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface-muted);
-  color: var(--color-text-muted);
+  background: var(--color-icon);
+  color: var(--color-primary);
 }
 
 .text {
