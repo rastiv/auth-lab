@@ -71,6 +71,10 @@ major = a change that breaks existing accounts or sign-in flows.
   A blue glow sits by the explanation's title, and the form's card has a faint violet glow of its own.
 - New logo: rings around a point, the layers a sign-in passes through. It replaces the key (and Vite's default
   favicon) in the page, the browser tab, iOS home screens and the emails.
+- Moving between the signed-out screens: the form lets go of its card, and the next one opens over it in a circle
+  from where you clicked (morphico `clip`), while the face stays on top and glides to its place in the new form.
+  The messages a form leaves ("Check your inbox", "Password changed", "This link no longer works") open the same
+  way. Without animation for reduced motion.
 - Development: one workerd version for the dev server, wrangler and the tests (a pnpm override), so the tests run
   on Windows with Smart App Control, which blocked the newer build the test plugin brought in.
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this

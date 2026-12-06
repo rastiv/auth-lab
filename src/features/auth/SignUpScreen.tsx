@@ -7,7 +7,7 @@ import { CAPTCHA_FAILED, useTurnstile } from '@/lib/use-turnstile'
 import { Button, LinkButton } from '@/ui/Button'
 import { faceFor } from '@/ui/face/face-links'
 import { useWatchedForm } from '@/ui/face/useWatchedForm'
-import { WatchingFace } from '@/ui/face/WatchingFace'
+import { FaceSlot } from '@/ui/face/FaceStage'
 import { PasswordField, TextField } from '@/ui/TextField'
 import { Toast } from '@/ui/Toast'
 import styles from './AuthScreen.module.css'
@@ -18,7 +18,6 @@ export function SignUpScreen({ onNavigate, email, onEmailChange }: ScreenProps) 
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   // As on sign-in: checked from the first submit on, then on every change.
   const [checking, setChecking] = useState(false)
-  const [sentTo, setSentTo] = useState<string>()
   const captcha = useTurnstile()
   const watched = useWatchedForm(email, onEmailChange)
   const submitting = watched.busy
@@ -66,95 +65,72 @@ export function SignUpScreen({ onNavigate, email, onEmailChange }: ScreenProps) 
     if (error) return watched.serverError(error.message ?? 'Sign-up failed. Try again.')
     // The same answer whether or not the address already has an account
     // (Better-Auth fakes the success), so no one can probe for accounts here.
-    setSentTo(email)
     void watched.succeed()
-  }
-
-  function useDifferentEmail() {
-    setSentTo(undefined)
-    setChecking(false)
-    setFieldErrors({})
-    watched.retry()
+    onEmailChange(email)
+    onNavigate('sign-up-sent')
   }
 
   return (
     <div className={styles.screen} {...watched.screenProps}>
       <header className={styles.header}>
-        <WatchingFace {...watched.faceProps} />
-        <h1 className={styles.heading}>{sentTo ? 'Check your inbox' : 'Create your account'}</h1>
+        <FaceSlot {...watched.faceProps} />
+        <h1 className={styles.heading}>Create your account</h1>
       </header>
 
-      {sentTo ? (
-        <div className={styles.done} role="status">
-          <p>
-            We sent a link to <strong>{sentTo}</strong>.
-            <br />
-            Open it to confirm your address, and you're signed in.
-          </p>
-          <p className={styles.doneNote}>
-            The link works for 1 hour.
-            <br />
-            Nothing there? Look in your spam folder.
-          </p>
-          <LinkButton onClick={useDifferentEmail}>Use a different email</LinkButton>
+      <form
+        {...watched.formProps}
+        className={styles.form}
+        onSubmit={handleSubmit}
+        onChange={(event) => {
+          watched.edited()
+          if (checking) check(event.currentTarget, { live: true })
+        }}
+        noValidate
+      >
+        <TextField
+          {...watched.emailProps}
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          error={fieldErrors.email}
+          required
+        />
+        <PasswordField
+          {...watched.passwordProps}
+          label="Password"
+          name="password"
+          autoComplete="new-password"
+          placeholder="Choose a password"
+          error={fieldErrors.password}
+          hint={passwordHint(watched.passwordLength())}
+          hintOk={watched.passwordLength() >= PASSWORD_MIN_LENGTH}
+          required
+        />
+        {captcha.widget}
+        {/* The toast drops down from the button, under it. */}
+        <div className={styles.submit}>
+          <Button type="submit" fullWidth busy={submitting.active}>
+            {submitting.active ? 'Creating your account…' : 'Create account'}
+          </Button>
+          {watched.toast && (
+            <Toast
+              key={watched.toast.id}
+              message={watched.toast.message}
+              {...watched.toastProps}
+            />
+          )}
         </div>
-      ) : (
-        <>
-          <form
-            {...watched.formProps}
-            className={styles.form}
-            onSubmit={handleSubmit}
-            onChange={(event) => {
-              watched.edited()
-              if (checking) check(event.currentTarget, { live: true })
-            }}
-            noValidate
-          >
-            <TextField
-              {...watched.emailProps}
-              label="Email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              error={fieldErrors.email}
-              required
-            />
-            <PasswordField
-              {...watched.passwordProps}
-              label="Password"
-              name="password"
-              autoComplete="new-password"
-              placeholder="Choose a password"
-              error={fieldErrors.password}
-              hint={passwordHint(watched.passwordLength())}
-              hintOk={watched.passwordLength() >= PASSWORD_MIN_LENGTH}
-              required
-            />
-            {captcha.widget}
-            {/* The toast drops down from the button, under it. */}
-            <div className={styles.submit}>
-              <Button type="submit" fullWidth busy={submitting.active}>
-                {submitting.active ? 'Creating your account…' : 'Create account'}
-              </Button>
-              {watched.toast && (
-                <Toast
-                  key={watched.toast.id}
-                  message={watched.toast.message}
-                  {...watched.toastProps}
-                />
-              )}
-            </div>
-            <p className={styles.terms}>
-              By creating an account, you agree to the <a href="/terms">Terms</a>
-              <br />
-              and the <a href="/privacy">Privacy Policy</a>.
-            </p>
-          </form>
+        <p className={styles.terms}>
+          By creating an account, you agree to the <a href="/terms">Terms</a>
+          <br />
+          and the <a href="/privacy">Privacy Policy</a>.
+        </p>
+      </form>
 
-          <SocialButtons />
-        </>
-      )}
+      <SocialButtons />
+
 
       <div className={styles.alternatives}>
         <p>

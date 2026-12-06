@@ -1,0 +1,16 @@
+/* The layers lie on each other, each as big as the stack. */
+.stack {
+  display: grid;
+}
+
+.layer {
+  display: grid;
+  grid-area: 1 / 1;
+  z-index: 1;
+  min-width: 0;
+}
+
+/* The shown (or opening) layer, over the one that leaves. */
+.top {
+  z-index: 2;
+}

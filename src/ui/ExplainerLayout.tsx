@@ -7,9 +7,11 @@ import { ThemeToggle } from './ThemeToggle'
 
 /**
  * Left: what happens under the hood. Right: the form (or page) that does it.
- * `wide` is for a page rather than one form: wider, from the top down, and
- * the explanation stays in view while the page scrolls. A `header` shares
- * its row with the theme toggle.
+ * The form comes in a <FormCard> (or several lying on each other while one
+ * replaces another, see ClipSwap); the theme toggle and the footer lie over
+ * it. `wide` is for a page rather than one form: one card, wider, from the
+ * top down, and the explanation stays in view while the page scrolls. A
+ * `header` shares its row with the theme toggle.
  */
 export function ExplainerLayout({
   flow,
@@ -39,7 +41,9 @@ export function ExplainerLayout({
           </div>
         </div>
       </aside>
-      <main className={`${styles.panel} ${styles.form} ${wide ? styles.wide : ''}`}>
+      <main
+        className={`${styles.panel} ${wide ? `${styles.surface} ${styles.wide}` : styles.frame}`}
+      >
         {header ? (
           <div className={styles.topBar}>
             <div className={styles.topBarContent}>{header}</div>
@@ -50,11 +54,27 @@ export function ExplainerLayout({
             <ThemeToggle />
           </div>
         )}
-        <div className={styles.formBody}>{children}</div>
+        {wide ? <div className={styles.formBody}>{children}</div> : children}
         <footer className={styles.footer}>
           <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
         </footer>
       </main>
+    </div>
+  )
+}
+
+/** The form's card: its background, and the form in the middle of it. */
+export function FormCard({
+  faded = false,
+  children,
+}: {
+  /** Without its background (it fades out), e.g. while the next card opens over it. */
+  faded?: boolean
+  children: ReactNode
+}) {
+  return (
+    <div className={`${styles.surface} ${styles.card} ${faded ? styles.faded : ''}`}>
+      <div className={styles.formBody}>{children}</div>
     </div>
   )
 }

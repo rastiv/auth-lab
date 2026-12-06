@@ -57,20 +57,43 @@
   color: var(--color-text-muted);
 }
 
-.form {
-  align-items: center;
-  justify-content: center;
-  padding: 3.5rem 1.5rem 1.5rem;
+/* The card's look: each FormCard, or the wide page's panel. */
+.surface {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-form);
 }
 
+/* No look of its own: the card(s) fill it, the toolbar and the footer lie over them. */
+.frame {
+  display: grid;
+}
+
+/* The form in the middle, clear of the toolbar above and the footer below. */
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3.5rem 1.5rem 4.75rem;
+  transition-property: background-color, border-color, box-shadow;
+  /* As long as ClipSwap's FADE_MS. */
+  transition-duration: 250ms;
+  transition-timing-function: ease-out;
+}
+
+/* The page's glow shows through; the form on it stays until it's covered. */
+.faded {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+}
+
 .toolbar {
   position: absolute;
   top: 1rem;
   right: 1rem;
+  z-index: 3;
 }
 
 .formBody {
@@ -81,7 +104,7 @@
 
 /* A page, not one form: from the top, as wide as the panel allows. */
 .wide {
-  justify-content: flex-start;
+  align-items: center;
   padding: 1.25rem 2rem 1.5rem;
 }
 
@@ -121,6 +144,16 @@
 
 .footer a {
   color: inherit;
+}
+
+.frame > .footer {
+  position: absolute;
+  right: 0;
+  bottom: 1.5rem;
+  left: 0;
+  z-index: 3;
+  margin: 0;
+  text-align: center;
 }
 
 /* One column on narrow screens: the form first, the explanation under it. */
