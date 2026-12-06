@@ -3,6 +3,7 @@ import { renderSVG } from 'uqr'
 import { oneTimeCodeSchema, validate } from '@shared/validation'
 import { authClient } from '@/lib/auth-client'
 import { Button } from '@/ui/Button'
+import { useBusy } from '@/ui/useBusy'
 import { CodeField } from '@/ui/CodeField'
 import { Dialog } from '@/ui/Dialog'
 import { useWatchedForm } from '@/ui/face/useWatchedForm'
@@ -54,7 +55,7 @@ function Step({
 function Submit({ busy, children }: { busy: boolean; children: ReactNode }) {
   return (
     <div className={styles.submit}>
-      <Button type="submit" fullWidth disabled={busy}>
+      <Button type="submit" fullWidth busy={busy}>
         {children}
       </Button>
     </div>
@@ -74,7 +75,7 @@ export function TurnOnTwoFactorDialog({ email, onClose }: { email: string; onClo
   const [setup, setSetup] = useState<Setup>()
   const [passwordError, setPasswordError] = useState<string>()
   const [codeError, setCodeError] = useState<string>()
-  const [busy, setBusy] = useState(false)
+  const busy = useBusy()
   const watched = useWatchedForm(email, keepEmail)
 
   async function handleChoose(event: FormEvent<HTMLFormElement>) {
@@ -86,14 +87,15 @@ export function TurnOnTwoFactorDialog({ email, onClose }: { email: string; onClo
       return watched.fail()
     }
     setPasswordError(undefined)
-    setBusy(true)
+    busy.start()
     const { data, error } = await authClient.twoFactor.enable({
       password,
       method: method === 'email' ? 'otp' : 'totp',
     })
-    setBusy(false)
+    await busy.stop()
     if (error) {
       setPasswordError(messageOf(error))
+      if (error.code === 'INVALID_PASSWORD') watched.clearPassword()
       return watched.fail()
     }
     if (data.method === 'totp') {
@@ -112,11 +114,12 @@ export function TurnOnTwoFactorDialog({ email, onClose }: { email: string; onClo
     const invalid = validate(oneTimeCodeSchema, { code }).code
     setCodeError(invalid)
     if (invalid) return watched.fail()
-    setBusy(true)
+    busy.start()
     const { error } = await authClient.twoFactor.verifyTotp({ code })
-    setBusy(false)
+    await busy.stop()
     if (error) {
       setCodeError(messageOf(error))
+      if (error.code === 'INVALID_CODE') watched.clearCode()
       return watched.fail()
     }
     setStep('codes')
@@ -181,8 +184,8 @@ export function TurnOnTwoFactorDialog({ email, onClose }: { email: string; onClo
             autoComplete="current-password"
             error={passwordError}
           />
-          <Submit busy={busy}>
-            {busy ? 'Checking…' : 'Continue'}
+          <Submit busy={busy.active}>
+            {busy.active ? 'Checking…' : 'Continue'}
           </Submit>
         </form>
       </Step>
@@ -208,13 +211,16 @@ export function TurnOnTwoFactorDialog({ email, onClose }: { email: string; onClo
           <QrCode totpURI={setup.totpURI} />
           <CodeField
             {...watched.codeProps}
+            // A new key after a wrong code: empty boxes (see clearCode).
+            key={watched.codeResets}
+            autoFocus
             label="The 6-digit code the app shows"
             name="code"
             mask="999999"
             error={codeError}
           />
-          <Submit busy={busy}>
-            {busy ? 'Checking…' : 'Turn on'}
+          <Submit busy={busy.active}>
+            {busy.active ? 'Checking…' : 'Turn on'}
           </Submit>
         </form>
       </Step>
@@ -258,7 +264,7 @@ export function TurnOnTwoFactorDialog({ email, onClose }: { email: string; onClo
 /** Turning 2FA off asks for the password, so a stolen session alone can't do it. */
 export function TurnOffTwoFactorDialog({ email, onClose }: { email: string; onClose: () => void }) {
   const [passwordError, setPasswordError] = useState<string>()
-  const [busy, setBusy] = useState(false)
+  const busy = useBusy()
   const watched = useWatchedForm(email, keepEmail)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -269,11 +275,12 @@ export function TurnOffTwoFactorDialog({ email, onClose }: { email: string; onCl
       return watched.fail()
     }
     setPasswordError(undefined)
-    setBusy(true)
+    busy.start()
     const { error } = await authClient.twoFactor.disable({ password })
-    setBusy(false)
+    await busy.stop()
     if (error) {
       setPasswordError(messageOf(error))
+      if (error.code === 'INVALID_PASSWORD') watched.clearPassword()
       return watched.fail()
     }
     onClose()
@@ -306,8 +313,8 @@ export function TurnOffTwoFactorDialog({ email, onClose }: { email: string; onCl
             error={passwordError}
             autoFocus
           />
-          <Submit busy={busy}>
-            {busy ? 'Turning off…' : 'Turn off'}
+          <Submit busy={busy.active}>
+            {busy.active ? 'Turning off…' : 'Turn off'}
           </Submit>
         </form>
       </Step>

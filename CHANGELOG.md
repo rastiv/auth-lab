@@ -57,5 +57,13 @@ major = a change that breaks existing accounts or sign-in flows.
 - MIT license.
 - The face's pupils are cut out of its eyes (morphico 1.8 `pupilColor: 'transparent'`), so whatever is behind it shows
   through, instead of being painted the card's colour by a CSS override.
+- Buttons that wait for the server keep their colour and focus, show a spinner and a light sweep, and roll the new
+  label in from below. They stay busy for at least half a second, so a fast answer doesn't flash past. The bot
+  check no longer shows in the button ("Verifying you are human…"): the form can be sent at once, and if the check
+  isn't done yet the button waits for it; if it fails, a toast says so.
+  Sending a form again sends its error toast away at once.
+- A wrong password is cleared from its field, with the caret put back in it (sign in, change password, turning 2FA
+  on or off), so a near-miss of the real password doesn't stay on screen a click on the eye away. The email stays.
+  A wrong, expired or used-up 2FA code empties its boxes too.
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this
   file has an entry for that version. Pull requests and pushes to `main` are checked but not deployed.

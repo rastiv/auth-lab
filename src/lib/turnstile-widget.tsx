@@ -42,8 +42,11 @@ function loadScript() {
 
 export function TurnstileWidget({
   onToken,
+  onError,
 }: {
   onToken: (token: string | undefined) => void
+  /** The script didn't load or the challenge failed: no token is coming. */
+  onError: () => void
 }) {
   const container = useRef<HTMLDivElement>(null)
 
@@ -62,15 +65,21 @@ export function TurnstileWidget({
           theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
           callback: onToken,
           'expired-callback': () => onToken(undefined),
-          'error-callback': () => onToken(undefined),
+          'error-callback': () => {
+            onToken(undefined)
+            onError()
+          },
         })
       })
-      .catch(console.error)
+      .catch((error: unknown) => {
+        console.error(error)
+        if (!unmounted) onError()
+      })
     return () => {
       unmounted = true
       if (widgetId) window.turnstile?.remove(widgetId)
     }
-  }, [onToken])
+  }, [onToken, onError])
 
   return <div ref={container} />
 }

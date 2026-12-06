@@ -9,6 +9,7 @@ import {
 } from '@shared/validation'
 import { authClient } from '@/lib/auth-client'
 import { Button, LinkButton } from '@/ui/Button'
+import { useBusy } from '@/ui/useBusy'
 import { Checkbox } from '@/ui/Checkbox'
 import { CodeField } from '@/ui/CodeField'
 import { faceFor } from '@/ui/face/face-links'
@@ -47,7 +48,7 @@ export function TwoFactorChallenge({
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   // As on sign-in: checked from the first submit on, then on every change.
   const [checking, setChecking] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
+  const submitting = useBusy()
   const [resent, setResent] = useState(false)
   const watched = useWatchedForm(email, onEmailChange)
   const { serverError } = watched
@@ -76,7 +77,7 @@ export function TwoFactorChallenge({
     const code = codeOf(form)
     // A signed cookie that skips this step on this browser for 30 days.
     const trustDevice = new FormData(form).get('trustDevice') === 'on'
-    setSubmitting(true)
+    submitting.start()
     const { error } =
       kind === 'email'
         ? await authClient.twoFactor.verifyOtp({ code, trustDevice })
@@ -86,7 +87,9 @@ export function TwoFactorChallenge({
     // On success the session refetches and the app shows the account page;
     // the button keeps saying "Verifying…" until then.
     if (!error) return
-    setSubmitting(false)
+    await submitting.stop()
+    // Wrong, expired or used up: the code is no good any more.
+    if (error.code && ERROR_MESSAGES[error.code]) watched.clearCode()
     void serverError(
       (error.code && ERROR_MESSAGES[error.code]) ?? error.message ?? 'Could not verify the code.',
     )
@@ -133,6 +136,8 @@ export function TwoFactorChallenge({
       >
         <CodeField
           {...watched.codeProps}
+          // A new key after a wrong code: empty boxes (see clearCode).
+          key={watched.codeResets}
           label={isBackupCode ? 'Backup code' : 'Code'}
           name="code"
           mask={isBackupCode ? '*****-*****' : '999999'}
@@ -147,8 +152,8 @@ export function TwoFactorChallenge({
         />
         {/* The toast drops down from the button, under it. */}
         <div className={styles.submit}>
-          <Button type="submit" fullWidth disabled={submitting}>
-            {submitting ? 'Verifying…' : 'Verify'}
+          <Button type="submit" fullWidth busy={submitting.active}>
+            {submitting.active ? 'Verifying…' : 'Verify'}
           </Button>
           {watched.toast && (
             <Toast key={watched.toast.id} message={watched.toast.message} {...watched.toastProps} />

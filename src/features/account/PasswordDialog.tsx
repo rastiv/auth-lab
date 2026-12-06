@@ -9,6 +9,7 @@ import {
 } from '@shared/validation'
 import { authClient } from '@/lib/auth-client'
 import { Button } from '@/ui/Button'
+import { useBusy } from '@/ui/useBusy'
 import { Dialog } from '@/ui/Dialog'
 import { useWatchedForm } from '@/ui/face/useWatchedForm'
 import { WatchingFace } from '@/ui/face/WatchingFace'
@@ -78,7 +79,7 @@ export function PasswordDialog({
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   // As on the signed-out forms: checked from the first submit on.
   const [checking, setChecking] = useState(false)
-  const [saving, setSaving] = useState(false)
+  const saving = useBusy()
   const [done, setDone] = useState(false)
   const watched = useWatchedForm(email, keepEmail)
   const newLength = watched.passwordLength('newPassword')
@@ -106,7 +107,7 @@ export function PasswordDialog({
     }
     const values = new FormData(form)
     const newPassword = String(values.get('newPassword'))
-    setSaving(true)
+    saving.start()
     const { error } =
       mode === 'change'
         ? await authClient.changePassword({
@@ -115,7 +116,7 @@ export function PasswordDialog({
             revokeOtherSessions: true,
           })
         : await addPassword(newPassword)
-    setSaving(false)
+    await saving.stop()
     if (error) {
       const known = error.code ? SERVER_ERRORS[error.code] : undefined
       const message =
@@ -124,6 +125,8 @@ export function PasswordDialog({
       const field = known?.field ?? 'newPassword'
       setFieldErrors({ [field]: message })
       watched.fail()
+      // A wrong current password goes (the new one stays: nothing's wrong with it).
+      if (error.code === 'INVALID_PASSWORD') return watched.clearPassword(field)
       const input = form.elements.namedItem(field)
       if (input instanceof HTMLInputElement) input.focus()
       return
@@ -184,8 +187,8 @@ export function PasswordDialog({
               hintOk={newLength >= PASSWORD_MIN_LENGTH}
             />
             <div className={styles.submit}>
-              <Button type="submit" fullWidth disabled={saving}>
-                {saving ? text.saving : text.submit}
+              <Button type="submit" fullWidth busy={saving.active}>
+                {saving.active ? text.saving : text.submit}
               </Button>
             </div>
           </form>

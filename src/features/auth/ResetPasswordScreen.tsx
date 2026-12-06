@@ -4,6 +4,7 @@ import { PASSWORD_MIN_LENGTH } from '@shared/password-policy'
 import { resetPasswordSchema, validate, type FieldErrors } from '@shared/validation'
 import { authClient } from '@/lib/auth-client'
 import { Button, LinkButton } from '@/ui/Button'
+import { useBusy } from '@/ui/useBusy'
 import { faceFor } from '@/ui/face/face-links'
 import { useWatchedForm } from '@/ui/face/useWatchedForm'
 import { WatchingFace } from '@/ui/face/WatchingFace'
@@ -28,7 +29,7 @@ export function ResetPasswordScreen({
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   // As on sign-up: checked from the first submit on, then on every change.
   const [checking, setChecking] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
+  const submitting = useBusy()
   // Also when the link expires while the new password is being typed.
   const [linkDead, setLinkDead] = useState(token === null)
   const [changed, setChanged] = useState(false)
@@ -74,12 +75,12 @@ export function ResetPasswordScreen({
       return
     }
     if (!token) return setLinkDead(true)
-    setSubmitting(true)
+    submitting.start()
     const { error } = await authClient.resetPassword({
       newPassword: String(new FormData(event.currentTarget).get('password')),
       token,
     })
-    setSubmitting(false)
+    await submitting.stop()
     // Expired or used up since the page opened: same screen as a dead link.
     if (error?.code === 'INVALID_TOKEN') return setLinkDead(true)
     if (error) return watched.serverError(error.message ?? 'Could not save it. Try again.')
@@ -165,8 +166,8 @@ export function ResetPasswordScreen({
           />
           {/* The toast drops down from the button, under it. */}
           <div className={`${styles.submit} ${styles.submitSpaced}`}>
-            <Button type="submit" fullWidth disabled={submitting}>
-              {submitting ? 'Saving…' : 'Save new password'}
+            <Button type="submit" fullWidth busy={submitting.active}>
+              {submitting.active ? 'Saving…' : 'Save new password'}
             </Button>
             {watched.toast && (
               <Toast

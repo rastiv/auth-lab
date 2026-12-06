@@ -27,6 +27,7 @@ export function useWatchedForm(
   // Only the lengths, per field name: the face never needs a password itself.
   const [passwordLengths, setPasswordLengths] = useState<Record<string, number>>({})
   const [codeProgress, setCodeProgress] = useState(0)
+  const [codeResets, setCodeResets] = useState(0)
   const [failed, setFailed] = useState(false)
   const [failures, setFailures] = useState(0)
   const [succeeded, setSucceeded] = useState(false)
@@ -36,7 +37,11 @@ export function useWatchedForm(
   // gone (or you type again).
   const faceRef = useRef<Face | null>(null)
   const [alarmed, setAlarmed] = useState(false)
-  const [toast, setToast] = useState<{ id: number; message: string } | null>(null)
+  const [toast, setToast] = useState<{
+    id: number
+    message: string
+    dismissed?: boolean
+  } | null>(null)
   const [toastElement, setToastElement] = useState<HTMLElement | null>(null)
   const toastCount = useRef(0)
 
@@ -77,11 +82,36 @@ export function useWatchedForm(
     toast,
     toastProps: {
       ref: setToastElement,
+      dismissed: toast?.dismissed ?? false,
       onHidden() {
         setToast(null)
         setAlarmed(false)
       },
     },
+    /**
+     * A password was wrong: empty its field and put the caret back in it. A
+     * wrong password is often nearly the right one, or one from another site,
+     * so it shouldn't stay on screen a click on the eye away.
+     */
+    clearPassword(name = 'password') {
+      const field = formRef.current?.elements.namedItem(name)
+      if (!(field instanceof HTMLInputElement)) return
+      // Set directly, not as typing: no onChange, so the form's live checks
+      // don't flag the empty field before the person has typed again.
+      field.value = ''
+      setPasswordLengths((lengths) => ({ ...lengths, [name]: 0 }))
+      field.focus()
+    },
+    /**
+     * A code was wrong: empty boxes, caret in the first. The CodeField keeps
+     * its own value, so give it key={codeResets} and autoFocus: a new key
+     * remounts it empty, and autoFocus focuses it again.
+     */
+    clearCode() {
+      setCodeResets((count) => count + 1)
+      setCodeProgress(0)
+    },
+    codeResets,
     /** A submit worked: the face is happy and nods (resolves once it has). */
     async succeed() {
       setSucceeded(true)
@@ -112,6 +142,9 @@ export function useWatchedForm(
     },
     formProps: {
       ref: formRef,
+      // Sending again (valid or not): the last server error is old news, so
+      // it slides away. Capture runs before the form's own onSubmit.
+      onSubmitCapture: () => setToast((shown) => shown && { ...shown, dismissed: true }),
       onFocus: (event: FocusEvent<HTMLFormElement>) => setFocus(fieldOf(event.target)),
       onBlur(event: FocusEvent<HTMLFormElement>) {
         // Moving within the form is handled by the next onFocus.
