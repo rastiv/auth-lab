@@ -82,6 +82,8 @@ major = a change that breaks existing accounts or sign-in flows.
   top of the explanation). Every form's card is as tall as the tallest one, so the page under it no longer jumps
   when a swap ends. Under the form, the explanation's title comes before its steps, and both come in when they are
   scrolled to, not unseen while out of sight.
+- Recent activity: once every event is shown, "Show less" folds the list back, keeping the button where it was on
+  screen.
 - Development: one workerd version for the dev server, wrangler and the tests (a pnpm override), so the tests run
   on Windows with Smart App Control, which blocked the newer build the test plugin brought in.
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this
