@@ -15,8 +15,11 @@ import {
 } from 'lucide-react'
 import type { Flow, FlowStep } from '@/ui/FlowDiagram'
 
-/** The signed-out screens; each has a form on the right and a flow on the left. */
-export type Screen =
+/** The signed-out screens: a form, or the message a form leaves in its place. */
+export type Screen = FormScreen | MessageScreen
+
+/** A screen with a form on the right and a flow on the left. */
+type FormScreen =
   | 'sign-in'
   | 'sign-up'
   | 'forgot-password'
@@ -26,6 +29,23 @@ export type Screen =
   | 'two-factor-app'
   | 'two-factor-email'
   | 'two-factor-backup'
+
+/** A message, e.g. "Check your inbox", by the form it comes from: it keeps that form's flow. */
+const MESSAGE_FROM = {
+  'sign-up-sent': 'sign-up',
+  'forgot-password-sent': 'forgot-password',
+  'reset-password-done': 'reset-password',
+  'reset-password-dead': 'reset-password',
+  'magic-link-sent': 'magic-link',
+  'magic-link-dead': 'magic-link',
+} as const satisfies Record<string, FormScreen>
+
+type MessageScreen = keyof typeof MESSAGE_FROM
+
+/** The flow shown next to a screen. */
+export function flowOf(screen: Screen): Flow {
+  return FLOWS[screen in MESSAGE_FROM ? MESSAGE_FROM[screen as MessageScreen] : (screen as FormScreen)]
+}
 
 // The first two steps of either 2FA method.
 const PASSWORD_CHECKED: FlowStep = {
@@ -45,7 +65,7 @@ const SESSION_REMEMBERED: FlowStep = {
 }
 
 // What the server really does, step by step. Keep in sync with worker/auth.ts.
-export const FLOWS: Record<Screen, Flow> = {
+const FLOWS: Record<FormScreen, Flow> = {
   'sign-in': {
     title: 'Signing in with a password',
     subtitle: 'What happens on the server when you press Sign in.',

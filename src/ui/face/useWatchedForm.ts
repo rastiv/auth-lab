@@ -123,16 +123,6 @@ export function useWatchedForm(
       setSucceeded(true)
       await faceRef.current?.react('nod')
     },
-    /** Back to an empty form, e.g. to try another email after a success. */
-    retry() {
-      setSucceeded(false)
-      setEmail('')
-      // The form was gone, and a removed field sends no blur.
-      setFocus(null)
-      setPasswordLengths({})
-      setCodeProgress(0)
-      setPasswordVisible(false)
-    },
     /** Typing again: the disappointment (and the worry) is over. */
     edited() {
       setFailed(false)

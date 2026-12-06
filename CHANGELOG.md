@@ -73,7 +73,8 @@ major = a change that breaks existing accounts or sign-in flows.
   favicon) in the page, the browser tab, iOS home screens and the emails.
 - Moving between the signed-out screens: the form lets go of its card, and the next one opens over it in a circle
   from where you clicked (morphico `clip`), while the face stays on top and glides to its place in the new form.
-  Without animation for reduced motion.
+  The messages a form leaves ("Check your inbox", "Password changed", "This link no longer works") open the same
+  way. Without animation for reduced motion.
 - Development: one workerd version for the dev server, wrangler and the tests (a pnpm override), so the tests run
   on Windows with Smart App Control, which blocked the newer build the test plugin brought in.
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this

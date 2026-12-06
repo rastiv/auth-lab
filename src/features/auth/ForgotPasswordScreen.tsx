@@ -15,7 +15,6 @@ export function ForgotPasswordScreen({ onNavigate, email, onEmailChange }: Scree
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   // As on sign-in: checked from the first submit on, then on every change.
   const [checking, setChecking] = useState(false)
-  const [sentTo, setSentTo] = useState<string>()
   const captcha = useTurnstile()
   const watched = useWatchedForm(email, onEmailChange)
   const submitting = watched.busy
@@ -50,83 +49,56 @@ export function ForgotPasswordScreen({ onNavigate, email, onEmailChange }: Scree
     captcha.reset()
     await submitting.stop()
     if (error) return watched.serverError(error.message ?? 'Could not send the link. Try again.')
-    setSentTo(email)
     void watched.succeed()
-  }
-
-  function useDifferentEmail() {
-    setSentTo(undefined)
-    setChecking(false)
-    setFieldErrors({})
-    watched.retry()
+    onEmailChange(email)
+    onNavigate('forgot-password-sent')
   }
 
   return (
     <div className={styles.screen} {...watched.screenProps}>
       <header className={styles.header}>
         <FaceSlot {...watched.faceProps} />
-        <h1 className={styles.heading}>{sentTo ? 'Check your inbox' : 'Reset your password'}</h1>
-        {!sentTo && (
-          <p className={styles.lead}>
-            Enter the email you signed up with, and we'll send you a link to choose a new
-            password.
-          </p>
-        )}
+        <h1 className={styles.heading}>Reset your password</h1>
+        <p className={styles.lead}>
+          Enter the email you signed up with, and we'll send you a link to choose a new password.
+        </p>
       </header>
 
-      {sentTo ? (
-        <div className={styles.done} role="status">
-          {/* The server answers the same for every address, so this can't
-              say "we sent" outright: that would tell anyone who has an account. */}
-          <p>
-            If <strong>{sentTo}</strong> has an account,
-            <br />
-            we sent it a link to choose a new password.
-          </p>
-          <p className={styles.doneNote}>
-            The link works once, for 1 hour.
-            <br />
-            Nothing there? Look in your spam folder.
-          </p>
-          <LinkButton onClick={useDifferentEmail}>Use a different email</LinkButton>
+      <form
+        {...watched.formProps}
+        className={styles.form}
+        onSubmit={handleSubmit}
+        onChange={(event) => {
+          watched.edited()
+          if (checking) check(event.currentTarget)
+        }}
+        noValidate
+      >
+        <TextField
+          {...watched.emailProps}
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          error={fieldErrors.email}
+          required
+        />
+        {captcha.widget}
+        {/* The toast drops down from the button, under it. */}
+        <div className={styles.submit}>
+          <Button type="submit" fullWidth busy={submitting.active}>
+            {submitting.active ? 'Sending…' : 'Email me a reset link'}
+          </Button>
+          {watched.toast && (
+            <Toast
+              key={watched.toast.id}
+              message={watched.toast.message}
+              {...watched.toastProps}
+            />
+          )}
         </div>
-      ) : (
-        <form
-          {...watched.formProps}
-          className={styles.form}
-          onSubmit={handleSubmit}
-          onChange={(event) => {
-            watched.edited()
-            if (checking) check(event.currentTarget)
-          }}
-          noValidate
-        >
-          <TextField
-            {...watched.emailProps}
-            label="Email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            error={fieldErrors.email}
-            required
-          />
-          {captcha.widget}
-          {/* The toast drops down from the button, under it. */}
-          <div className={styles.submit}>
-            <Button type="submit" fullWidth busy={submitting.active}>
-              {submitting.active ? 'Sending…' : 'Email me a reset link'}
-            </Button>
-            {watched.toast && (
-              <Toast
-                key={watched.toast.id}
-                message={watched.toast.message}
-                {...watched.toastProps}
-              />
-            )}
-          </div>
-        </form>
-      )}
+      </form>
 
       <div className={styles.alternatives}>
         <p>
