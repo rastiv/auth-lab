@@ -21,8 +21,8 @@ importers:
         specifier: 1.71.0
         version: 1.71.0(@types/react@19.3.0)(react@19.3.1)
       morphico:
-        specifier: 1.7.0
-        version: 1.7.0
+        specifier: 1.8.0
+        version: 1.8.0
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -2090,8 +2090,8 @@ packages:
       kerberos:
         optional: true
 
-  morphico@1.7.0:
-    resolution: {integrity: sha512-Ej3ctnKa50Jb3s/4Yf94/UJRmHC00TxzPckO69FEAJBXqCr8o66JJmSMeoAKHHczm3or4y5N5gFAYfob5JhBsA==}
+  morphico@1.8.0:
+    resolution: {integrity: sha512-pRVee+fXfvuav6a2PfmO/T5nNNrAT1A+0LOQ5hPr2d1Hk+sYoFick/Pbay+3jlbqH/JSkbibsT2lXCXSup7R3w==}
 
   ms@2.1.3:
     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
@@ -3961,7 +3961,7 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  morphico@1.7.0: {}
+  morphico@1.8.0: {}
 
   ms@2.1.3: {}
 

@@ -55,5 +55,7 @@ major = a change that breaks existing accounts or sign-in flows.
   abandoned accounts. CI runs them on every pull request and before every deploy.
 - README: what auth-lab does, the decisions behind it, the stack, and how to run, test and release it.
 - MIT license.
+- The face's pupils are cut out of its eyes (morphico 1.8 `pupilColor: 'transparent'`), so whatever is behind it shows
+  through, instead of being painted the card's colour by a CSS override.
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this
   file has an entry for that version. Pull requests and pushes to `main` are checked but not deployed.

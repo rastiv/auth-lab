@@ -6,12 +6,6 @@
   transition: transform 0.3s ease-out;
 }
 
-/* morphico sets the pupil color as an SVG attribute, which can't read CSS
-   variables, so CSS overrides it: the pupils take the card's background. */
-.face :global(path[clip-path]) {
-  fill: var(--color-surface);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .face {
     transition: none;

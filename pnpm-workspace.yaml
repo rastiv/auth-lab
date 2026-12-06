@@ -5,3 +5,5 @@
 allowBuilds:
   esbuild: true
   workerd: true
+minimumReleaseAgeExclude:
+  - morphico@1.8.0
