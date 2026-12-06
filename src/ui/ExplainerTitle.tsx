@@ -1,5 +1,6 @@
 import styles from './ExplainerTitle.module.css'
 import { useOutThenIn } from './useOutThenIn'
+import { useWaitForView } from './useWaitForView'
 
 /** How long the old text takes to go (and the new one to come): as in the CSS. */
 const OUT_MS = 400
@@ -9,13 +10,26 @@ const PAUSE_MS = 200
 /**
  * The explanation's title and subtitle. When they change, both slide away
  * into the seam between them (the title down, the subtitle up), and after a
- * pause the new ones come out of it.
+ * pause the new ones come out of it: once they're on screen.
  */
-export function ExplainerTitle({ title, subtitle }: { title: string; subtitle: string }) {
-  const { shown, leaving } = useOutThenIn({ title, subtitle }, `${title}\n${subtitle}`, OUT_MS + PAUSE_MS)
+export function ExplainerTitle({
+  title,
+  subtitle,
+  className = '',
+}: {
+  title: string
+  subtitle: string
+  className?: string
+}) {
+  const key = `${title}\n${subtitle}`
+  const { shown, leaving } = useOutThenIn({ title, subtitle }, key, OUT_MS + PAUSE_MS)
+  const { watch, waiting } = useWaitForView<HTMLDivElement>(key)
 
   return (
-    <div className={`${styles.text} ${leaving ? styles.hidden : ''}`}>
+    <div
+      ref={watch}
+      className={`${styles.text} ${leaving || waiting ? styles.hidden : ''} ${className}`}
+    >
       <h2 className={styles.title}>
         <span className={styles.line}>{shown.title}</span>
       </h2>

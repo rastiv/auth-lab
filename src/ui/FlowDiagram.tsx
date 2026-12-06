@@ -17,10 +17,17 @@ export type Flow = {
 /** The steps come in one after another, the last one this long after the first begins. */
 const STAGGER_MS = 200
 
-export function FlowDiagram({ steps }: { steps: FlowStep[] }) {
+export function FlowDiagram({
+  steps,
+  waiting = false,
+}: {
+  steps: FlowStep[]
+  /** Hold the steps out of sight, ready to come in (e.g. until scrolled to). */
+  waiting?: boolean
+}) {
   const gap = steps.length > 1 ? STAGGER_MS / (steps.length - 1) : 0
   return (
-    <ol className={styles.steps}>
+    <ol className={`${styles.steps} ${waiting ? styles.waiting : ''}`}>
       {steps.map(({ icon: Icon, title, caption }, index) => (
         <li key={title} className={styles.step} style={{ animationDelay: `${index * gap}ms` }}>
           <span className={styles.icon}>

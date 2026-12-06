@@ -8,6 +8,7 @@ import {
   UserPlus,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import {
   METHOD_LABELS,
   type ActiveSession,
@@ -182,10 +183,25 @@ export function SecurityActivity() {
         title="Recent activity"
         after={
           events &&
-          !allEvents &&
           events.length > FIRST_EVENTS && (
             <p className={styles.more}>
-              <LinkButton onClick={() => setAllEvents(true)}>Show all {events.length}</LinkButton>
+              {allEvents ? (
+                <LinkButton
+                  onClick={(event) => {
+                    // The list shrinks above the button: keep the button where
+                    // it was on screen, under the pointer, not far down the
+                    // page (the page scrolls up with it).
+                    const button = event.currentTarget
+                    const before = button.getBoundingClientRect().top
+                    flushSync(() => setAllEvents(false))
+                    window.scrollBy(0, button.getBoundingClientRect().top - before)
+                  }}
+                >
+                  Show less
+                </LinkButton>
+              ) : (
+                <LinkButton onClick={() => setAllEvents(true)}>Show all {events.length}</LinkButton>
+              )}
             </p>
           )
         }

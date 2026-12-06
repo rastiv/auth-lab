@@ -35,8 +35,9 @@
   gap: 2rem;
 }
 
-/* The steps, centred in it by FlowDiagram. */
-.steps {
+/* The steps (watched for coming into sight), centred in it by FlowDiagram. */
+.steps,
+.stepSet {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -147,10 +148,41 @@
   text-align: center;
 }
 
-/* One column on narrow screens: the form first, the explanation under it. */
+/* Only on one column: see below. */
+.page > .pageBrand {
+  display: none;
+}
+
+/* One column on narrow screens: the brand, the form, then the explanation. */
 @media (max-width: 900px) {
   .page {
     grid-template-columns: 1fr;
+    /* The form takes the room left, not the brand. */
+    grid-template-rows: auto 1fr auto;
+  }
+
+  /* Tight, so the tagline stays on one line on a phone. */
+  .page > .pageBrand {
+    display: flex;
+    gap: 0.625rem;
+    padding: 0.25rem 0 0;
+  }
+
+  .explainer > .explainerBrand {
+    display: none;
+  }
+
+  /* Under the form, the title comes first: it says what the steps are. */
+  .explainerTitle {
+    order: -1;
+  }
+
+  /* Every card as tall as the tallest form (sign-up: 729px at any phone
+     width, 360 to 430px), the shorter ones in the middle of it, as on a wide
+     screen: a swap then never changes the height, so nothing under the card
+     jumps when it ends. Measure again when sign-up grows. */
+  .card {
+    min-height: 45.625rem;
   }
 
   .explainer {
