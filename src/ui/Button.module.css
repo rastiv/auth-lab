@@ -1,8 +1,10 @@
 .button {
+  position: relative;
+  /* Clips the busy sheen and the label rolling in. */
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
   height: 2.5rem;
   padding: 0 1rem;
   border: 1px solid transparent;
@@ -13,6 +15,13 @@
   transition:
     background-color 120ms,
     border-color 120ms;
+}
+
+.content {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .button:focus-visible {
@@ -30,7 +39,7 @@
   color: var(--color-on-primary);
 }
 
-.primary:hover:not(:disabled) {
+.primary:hover:not(:disabled):not(.busy) {
   background: var(--color-primary-hover);
 }
 
@@ -40,12 +49,95 @@
   box-shadow: var(--shadow-control);
 }
 
-.secondary:hover:not(:disabled) {
+.secondary:hover:not(:disabled):not(.busy) {
   background: var(--color-surface-muted);
 }
 
 .fullWidth {
   width: 100%;
+}
+
+.small {
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  font-size: 0.8125rem;
+}
+
+/* A new label rolls up from under the button's bottom edge. */
+.roll {
+  animation: roll-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes roll-in {
+  from {
+    opacity: 0;
+    transform: translateY(70%);
+  }
+}
+
+/* Busy: full colour (it is working, not unavailable) and a sweeping sheen.
+   Spinner and sheen wait 150 ms, so a fast answer doesn't make them flash. */
+.busy {
+  cursor: progress;
+}
+
+.busy::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 50%;
+  background: linear-gradient(90deg, transparent, currentColor, transparent);
+  opacity: 0.2;
+  transform: translateX(-100%);
+  animation: sheen 1.6s ease-in-out 150ms infinite;
+  pointer-events: none;
+}
+
+.secondary.busy::after {
+  opacity: 0.08;
+}
+
+@keyframes sheen {
+  60%,
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+.spinner {
+  flex: none;
+  width: 1.125em;
+  height: 1.125em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0;
+  animation:
+    spin 700ms linear infinite,
+    appear 200ms ease-out 150ms forwards;
+}
+
+/* Hangs left of the centred label, so the label doesn't shift when it appears. */
+.fullWidth .spinner {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: calc(100% + 0.625rem);
+  margin: auto 0;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes appear {
+  to {
+    opacity: 1;
+  }
 }
 
 /* Looks like a link, behaves like a button: switches screens, sends nothing. */
@@ -66,8 +158,22 @@
   border-radius: 2px;
 }
 
-.small {
-  height: 2.25rem;
-  padding: 0 0.75rem;
-  font-size: 0.8125rem;
+@media (prefers-reduced-motion: reduce) {
+  .roll {
+    animation-name: appear-from-zero;
+  }
+
+  .busy::after {
+    display: none;
+  }
+
+  .spinner {
+    animation-duration: 1.6s, 200ms;
+  }
+}
+
+@keyframes appear-from-zero {
+  from {
+    opacity: 0;
+  }
 }

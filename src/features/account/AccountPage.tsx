@@ -67,7 +67,7 @@ export function AccountPage({ user }: { user: User }) {
             <h1 className={styles.heading}>Your account</h1>
             <p className={styles.email}>{user.email}</p>
           </div>
-          <Button variant="secondary" size="sm" onClick={signOut} disabled={signingOut}>
+          <Button variant="secondary" size="sm" onClick={signOut} busy={signingOut}>
             <LogOut size={16} aria-hidden />
             {signingOut ? 'Signing out…' : 'Sign out'}
           </Button>
