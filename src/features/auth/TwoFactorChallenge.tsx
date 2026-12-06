@@ -13,7 +13,7 @@ import { Checkbox } from '@/ui/Checkbox'
 import { CodeField } from '@/ui/CodeField'
 import { faceFor } from '@/ui/face/face-links'
 import { useWatchedForm } from '@/ui/face/useWatchedForm'
-import { WatchingFace } from '@/ui/face/WatchingFace'
+import { FaceSlot } from '@/ui/face/FaceStage'
 import { Toast } from '@/ui/Toast'
 import styles from './AuthScreen.module.css'
 import type { ScreenProps } from './screen-props'
@@ -116,7 +116,7 @@ export function TwoFactorChallenge({
   return (
     <div className={styles.screen} {...watched.screenProps}>
       <header className={styles.header}>
-        <WatchingFace {...watched.faceProps} />
+        <FaceSlot {...watched.faceProps} />
         <h1 className={styles.heading}>
           {isBackupCode ? 'Enter a backup code' : 'Enter your code'}
         </h1>

@@ -5,7 +5,7 @@ import { CAPTCHA_FAILED, useTurnstile } from '@/lib/use-turnstile'
 import { Button, LinkButton } from '@/ui/Button'
 import { faceFor } from '@/ui/face/face-links'
 import { useWatchedForm } from '@/ui/face/useWatchedForm'
-import { WatchingFace } from '@/ui/face/WatchingFace'
+import { FaceSlot } from '@/ui/face/FaceStage'
 import { TextField } from '@/ui/TextField'
 import { Toast } from '@/ui/Toast'
 import styles from './AuthScreen.module.css'
@@ -64,7 +64,7 @@ export function ForgotPasswordScreen({ onNavigate, email, onEmailChange }: Scree
   return (
     <div className={styles.screen} {...watched.screenProps}>
       <header className={styles.header}>
-        <WatchingFace {...watched.faceProps} />
+        <FaceSlot {...watched.faceProps} />
         <h1 className={styles.heading}>{sentTo ? 'Check your inbox' : 'Reset your password'}</h1>
         {!sentTo && (
           <p className={styles.lead}>
