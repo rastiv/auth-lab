@@ -7,3 +7,9 @@ allowBuilds:
   workerd: true
 minimumReleaseAgeExclude:
   - morphico@1.8.0
+# One workerd for the dev server, wrangler and the tests. Windows Smart App
+# Control blocks some workerd builds by reputation (1.20261201.1, pulled in by
+# @cloudflare/vitest-plugin, fails with "spawn UNKNOWN"); 1.20261110.1 runs.
+# Drop this when the Cloudflare packages are upgraded together.
+overrides:
+  workerd: 1.20261110.1
