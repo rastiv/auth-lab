@@ -69,5 +69,7 @@ major = a change that breaks existing accounts or sign-in flows.
 - New page background: a violet glow with faint rings behind the explanation (drawn in CSS, no image to download).
   The explanation has no box of its own any more; its steps are frosted glass cards over the glow, with violet icons.
   A blue glow sits by the explanation's title, and the form's card has a faint violet glow of its own.
+- New logo: rings around a point, the layers a sign-in passes through. It replaces the key (and Vite's default
+  favicon) in the page, the browser tab, iOS home screens and the emails.
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this
   file has an entry for that version. Pull requests and pushes to `main` are checked but not deployed.

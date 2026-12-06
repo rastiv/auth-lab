@@ -31,22 +31,21 @@
   color: var(--color-success);
 }
 
+/* Same colours in both themes: the violet tile stands out on light and dark. */
 .logo {
-  display: grid;
-  place-items: center;
+  display: block;
+  flex: none;
   width: 2.75rem;
   height: 2.75rem;
-  border-radius: 12px;
-  background: var(--color-logo);
-  color: var(--color-on-logo);
-  box-shadow: 0 6px 16px rgb(0 0 0 / 18%);
+  /* The tile's own corner (8 of 32), so the shadow follows it. */
+  border-radius: 25%;
+  box-shadow: 0 6px 16px rgb(109 40 217 / 30%);
 }
 
 .logoSmall {
   width: 2.25rem;
   height: 2.25rem;
-  border-radius: 10px;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+  box-shadow: 0 4px 12px rgb(109 40 217 / 30%);
 }
 
 .brand {

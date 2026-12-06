@@ -57,9 +57,6 @@
   --color-success: #067647;
   --color-success-surface: #ecfdf3;
 
-  --color-logo: #18181b;
-  --color-on-logo: #ffffff;
-
   --shadow-card: 0 1px 2px rgb(0 0 0 / 4%), 0 4px 16px rgb(0 0 0 / 4%);
   /* The form's card: a faint violet glow around it, lit along its top edge. */
   --shadow-form: 0 1px 2px rgb(0 0 0 / 4%), 0 12px 48px -12px rgb(109 40 217 / 22%),
@@ -99,9 +96,6 @@
   --color-danger-border: rgb(253 162 155 / 30%);
   --color-success: #75e0a7;
   --color-success-surface: #0b2e1e;
-
-  --color-logo: #f4f4f5;
-  --color-on-logo: #141417;
 
   --shadow-card: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 16px rgb(0 0 0 / 30%);
   --shadow-form: 0 1px 2px rgb(0 0 0 / 40%), 0 0 64px -4px rgb(139 92 246 / 30%),

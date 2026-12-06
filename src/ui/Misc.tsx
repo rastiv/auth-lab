@@ -1,4 +1,3 @@
-import { KeyRound } from 'lucide-react'
 import type { ReactNode } from 'react'
 import styles from './Misc.module.css'
 
@@ -15,11 +14,31 @@ export function Alert({ tone, children }: { tone: 'error' | 'success'; children:
   )
 }
 
+/**
+ * The auth-lab mark: rings around a point, the layers a sign-in passes
+ * through (and the rings behind the explanation). Also public/favicon.svg.
+ */
 export function Logo({ size = 'md' }: { size?: 'sm' | 'md' }) {
   return (
-    <div className={`${styles.logo} ${size === 'sm' ? styles.logoSmall : ''}`}>
-      <KeyRound size={size === 'sm' ? 18 : 22} aria-hidden="true" />
-    </div>
+    <svg
+      viewBox="0 0 32 32"
+      className={`${styles.logo} ${size === 'sm' ? styles.logoSmall : ''}`}
+      aria-hidden="true"
+    >
+      {/* A fixed id: every copy of the logo defines the same gradient. */}
+      <defs>
+        <linearGradient id="logo-tile" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#7c3aed" />
+          <stop offset="1" stopColor="#3b82f6" />
+        </linearGradient>
+      </defs>
+      <rect width="32" height="32" rx="8" fill="url(#logo-tile)" />
+      <g fill="none" stroke="#fff" strokeLinecap="round" strokeWidth="2">
+        <path d="M8.2 21.5A9 9 0 1 1 24.6 19" strokeOpacity=".45" />
+        <path d="M11.4 19.4A5.3 5.3 0 1 1 21.2 17.4" strokeOpacity=".75" />
+      </g>
+      <circle cx="16" cy="16" r="1.7" fill="#fff" />
+    </svg>
   )
 }
 
