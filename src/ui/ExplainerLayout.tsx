@@ -1,9 +1,15 @@
 import type { ReactNode } from 'react'
 import { EXPLAINER_ID } from './explainer-id'
 import styles from './ExplainerLayout.module.css'
+import { ExplainerTitle } from './ExplainerTitle'
 import { FlowDiagram, type Flow } from './FlowDiagram'
 import { Brand } from './Misc'
 import { ThemeToggle } from './ThemeToggle'
+import { useOutThenIn } from './useOutThenIn'
+
+/** The old steps fading out (as `.leaving` in the CSS), and the empty moment after. */
+const STEPS_OUT_MS = 300
+const STEPS_PAUSE_MS = 200
 
 /**
  * Left: what happens under the hood. Right: the form (or page) that does it.
@@ -24,6 +30,9 @@ export function ExplainerLayout({
   header?: ReactNode
   children: ReactNode
 }) {
+  // The old steps fade out, and after a pause the new ones come in.
+  const steps = useOutThenIn(flow.steps, flow.title, STEPS_OUT_MS + STEPS_PAUSE_MS)
+
   return (
     <div className={styles.page}>
       <aside
@@ -32,13 +41,12 @@ export function ExplainerLayout({
         aria-label="How it works"
       >
         <Brand />
-        {/* Keyed: a new explanation fades in instead of changing in place. */}
-        <div key={flow.title} className={styles.flow}>
-          <FlowDiagram steps={flow.steps} />
-          <div className={styles.explainerText}>
-            <h2 className={styles.explainerTitle}>{flow.title}</h2>
-            <p className={styles.explainerSubtitle}>{flow.subtitle}</p>
+        <div className={styles.flow}>
+          {/* Keyed: the next steps are new ones, so they come in (FlowDiagram). */}
+          <div key={steps.shownKey} className={`${styles.steps} ${steps.leaving ? styles.leaving : ''}`}>
+            <FlowDiagram steps={steps.shown} />
           </div>
+          <ExplainerTitle title={flow.title} subtitle={flow.subtitle} />
         </div>
       </aside>
       <main

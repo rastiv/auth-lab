@@ -75,6 +75,9 @@ major = a change that breaks existing accounts or sign-in flows.
   from where you clicked (morphico `clip`), while the face stays on top and glides to its place in the new form.
   The messages a form leaves ("Check your inbox", "Password changed", "This link no longer works") open the same
   way. Without animation for reduced motion.
+- The explanation changes in step with the form: its title and subtitle slide into the seam between them (the
+  title down, the subtitle up) and, after a short pause, out of it again; the steps fade out and the new ones drop
+  in one after another.
 - Development: one workerd version for the dev server, wrangler and the tests (a pnpm override), so the tests run
   on Windows with Smart App Control, which blocked the newer build the test plugin brought in.
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this
