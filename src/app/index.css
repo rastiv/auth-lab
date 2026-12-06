@@ -61,6 +61,9 @@
   --color-on-logo: #ffffff;
 
   --shadow-card: 0 1px 2px rgb(0 0 0 / 4%), 0 4px 16px rgb(0 0 0 / 4%);
+  /* The form's card: a faint violet glow around it, lit along its top edge. */
+  --shadow-form: 0 1px 2px rgb(0 0 0 / 4%), 0 12px 48px -12px rgb(109 40 217 / 22%),
+    inset 0 1px 0 rgb(255 255 255 / 90%);
   --shadow-control: 0 1px 2px rgb(0 0 0 / 5%);
 
   --radius-sm: 6px;
@@ -101,6 +104,8 @@
   --color-on-logo: #141417;
 
   --shadow-card: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 16px rgb(0 0 0 / 30%);
+  --shadow-form: 0 1px 2px rgb(0 0 0 / 40%), 0 0 64px -4px rgb(139 92 246 / 30%),
+    inset 0 1px 0 rgb(167 139 250 / 22%);
   --shadow-control: none;
 }
 
@@ -122,7 +127,8 @@ body {
 }
 
 /* The page background: a violet glow with faint rings, centred on the left
-   column (where the explanation is), plus a blue one in the top right. Drawn
+   column (where the explanation is), plus a blue one in the bottom left, by
+   the explanation's title (top right it hid behind the form). Drawn
    with gradients, so it weighs nothing, stays sharp and follows the theme.
    Fixed to the viewport: it doesn't scroll away on a long page. */
 :root {
@@ -130,6 +136,8 @@ body {
   --halo-x: calc(50vw - min(50vw, 600px) + min(25vw, 300px));
   --halo-y: 50%;
   --halo-rings: clamp(280px, 34vw, 440px);
+  /* Near the page's left edge, at the bottom. */
+  --glow-2-at: calc(50vw - min(50vw, 600px) + min(10vw, 120px)) 100%;
 }
 
 body::before,
@@ -144,7 +152,7 @@ body::after {
 body::before {
   background:
     radial-gradient(clamp(320px, 45vw, 580px) 55vh at var(--halo-x) var(--halo-y), var(--color-glow), transparent 70%),
-    radial-gradient(40vw 45vh at 88% 8%, var(--color-glow-2), transparent 70%);
+    radial-gradient(clamp(300px, 40vw, 560px) 45vh at var(--glow-2-at), var(--color-glow-2), transparent 70%);
 }
 
 /* Rings every 55px that fade out from the centre. */
@@ -163,6 +171,8 @@ body::after {
   :root {
     --halo-x: 50%;
     --halo-y: 35%;
+    /* Under the form, by the explanation as you scroll to it. */
+    --glow-2-at: 50% 100%;
   }
 }
 

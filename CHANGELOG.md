@@ -68,5 +68,6 @@ major = a change that breaks existing accounts or sign-in flows.
 - While a form waits for the server, the face watches its button, wide-eyed, then worries or nods at the answer.
 - New page background: a violet glow with faint rings behind the explanation (drawn in CSS, no image to download).
   The explanation has no box of its own any more; its steps are frosted glass cards over the glow, with violet icons.
+  A blue glow sits by the explanation's title, and the form's card has a faint violet glow of its own.
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this
   file has an entry for that version. Pull requests and pushes to `main` are checked but not deployed.
