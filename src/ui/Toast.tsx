@@ -15,15 +15,19 @@ const VISIBLE_MS = 9000
  */
 export function Toast({
   message,
+  dismissed = false,
   onHidden,
   ref,
 }: {
   message: string
+  /** Leave now, before the time is up (e.g. the form was sent again). */
+  dismissed?: boolean
   /** After it has slid away. */
   onHidden: () => void
   ref?: Ref<HTMLDivElement>
 }) {
-  const [leaving, setLeaving] = useState(false)
+  const [timeUp, setTimeUp] = useState(false)
+  const leaving = timeUp || dismissed
 
   // The time line's end also bubbles here; only the toast's own exit counts.
   function handleAnimationEnd(event: AnimationEvent<HTMLDivElement>) {
@@ -42,7 +46,7 @@ export function Toast({
       <p>{message}</p>
       {/* Clipped to the toast's rounded corners, so the line hugs its bottom edge. */}
       <span className={styles.timeTrack} aria-hidden>
-        <span className={styles.timeLeft} onAnimationEnd={() => setLeaving(true)} />
+        <span className={styles.timeLeft} onAnimationEnd={() => setTimeUp(true)} />
       </span>
     </div>
   )

@@ -61,5 +61,6 @@ major = a change that breaks existing accounts or sign-in flows.
   label in from below. They stay busy for at least half a second, so a fast answer doesn't flash past. The bot
   check no longer shows in the button ("Verifying you are human…"): the form can be sent at once, and if the check
   isn't done yet the button waits for it; if it fails, a toast says so.
+  Sending a form again sends its error toast away at once.
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this
   file has an entry for that version. Pull requests and pushes to `main` are checked but not deployed.

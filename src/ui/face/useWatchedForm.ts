@@ -36,7 +36,11 @@ export function useWatchedForm(
   // gone (or you type again).
   const faceRef = useRef<Face | null>(null)
   const [alarmed, setAlarmed] = useState(false)
-  const [toast, setToast] = useState<{ id: number; message: string } | null>(null)
+  const [toast, setToast] = useState<{
+    id: number
+    message: string
+    dismissed?: boolean
+  } | null>(null)
   const [toastElement, setToastElement] = useState<HTMLElement | null>(null)
   const toastCount = useRef(0)
 
@@ -77,6 +81,7 @@ export function useWatchedForm(
     toast,
     toastProps: {
       ref: setToastElement,
+      dismissed: toast?.dismissed ?? false,
       onHidden() {
         setToast(null)
         setAlarmed(false)
@@ -112,6 +117,9 @@ export function useWatchedForm(
     },
     formProps: {
       ref: formRef,
+      // Sending again (valid or not): the last server error is old news, so
+      // it slides away. Capture runs before the form's own onSubmit.
+      onSubmitCapture: () => setToast((shown) => shown && { ...shown, dismissed: true }),
       onFocus: (event: FocusEvent<HTMLFormElement>) => setFocus(fieldOf(event.target)),
       onBlur(event: FocusEvent<HTMLFormElement>) {
         // Moving within the form is handled by the next onFocus.
