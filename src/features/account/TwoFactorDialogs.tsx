@@ -3,7 +3,6 @@ import { renderSVG } from 'uqr'
 import { oneTimeCodeSchema, validate } from '@shared/validation'
 import { authClient } from '@/lib/auth-client'
 import { Button } from '@/ui/Button'
-import { useBusy } from '@/ui/useBusy'
 import { CodeField } from '@/ui/CodeField'
 import { Dialog } from '@/ui/Dialog'
 import { useWatchedForm } from '@/ui/face/useWatchedForm'
@@ -75,8 +74,8 @@ export function TurnOnTwoFactorDialog({ email, onClose }: { email: string; onClo
   const [setup, setSetup] = useState<Setup>()
   const [passwordError, setPasswordError] = useState<string>()
   const [codeError, setCodeError] = useState<string>()
-  const busy = useBusy()
   const watched = useWatchedForm(email, keepEmail)
+  const busy = watched.busy
 
   async function handleChoose(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -264,8 +263,8 @@ export function TurnOnTwoFactorDialog({ email, onClose }: { email: string; onClo
 /** Turning 2FA off asks for the password, so a stolen session alone can't do it. */
 export function TurnOffTwoFactorDialog({ email, onClose }: { email: string; onClose: () => void }) {
   const [passwordError, setPasswordError] = useState<string>()
-  const busy = useBusy()
   const watched = useWatchedForm(email, keepEmail)
+  const busy = watched.busy
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

@@ -5,7 +5,6 @@ import { signUpSchema, validate, type FieldErrors } from '@shared/validation'
 import { authClient } from '@/lib/auth-client'
 import { CAPTCHA_FAILED, useTurnstile } from '@/lib/use-turnstile'
 import { Button, LinkButton } from '@/ui/Button'
-import { useBusy } from '@/ui/useBusy'
 import { faceFor } from '@/ui/face/face-links'
 import { useWatchedForm } from '@/ui/face/useWatchedForm'
 import { WatchingFace } from '@/ui/face/WatchingFace'
@@ -19,10 +18,10 @@ export function SignUpScreen({ onNavigate, email, onEmailChange }: ScreenProps) 
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   // As on sign-in: checked from the first submit on, then on every change.
   const [checking, setChecking] = useState(false)
-  const submitting = useBusy()
   const [sentTo, setSentTo] = useState<string>()
   const captcha = useTurnstile()
   const watched = useWatchedForm(email, onEmailChange)
+  const submitting = watched.busy
 
   /**
    * While typing (`live`), the password's hint counts down instead of an

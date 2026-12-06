@@ -3,7 +3,6 @@ import { signInSchema, validate, type FieldErrors } from '@shared/validation'
 import { authClient } from '@/lib/auth-client'
 import { CAPTCHA_FAILED, useTurnstile } from '@/lib/use-turnstile'
 import { Button, LinkButton } from '@/ui/Button'
-import { useBusy } from '@/ui/useBusy'
 import { faceFor } from '@/ui/face/face-links'
 import { useWatchedForm } from '@/ui/face/useWatchedForm'
 import { WatchingFace } from '@/ui/face/WatchingFace'
@@ -26,9 +25,9 @@ export function SignInScreen({
   // Fields are checked from the first submit on, then on every change, so a
   // message disappears as soon as it's fixed (but none show while typing).
   const [checking, setChecking] = useState(false)
-  const submitting = useBusy()
   const captcha = useTurnstile()
   const watched = useWatchedForm(email, onEmailChange)
+  const submitting = watched.busy
   const { serverError } = watched
 
   // Once, on arrival: the face reacts to it like to any other server error.

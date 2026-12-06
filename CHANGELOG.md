@@ -65,5 +65,6 @@ major = a change that breaks existing accounts or sign-in flows.
 - A wrong password is cleared from its field, with the caret put back in it (sign in, change password, turning 2FA
   on or off), so a near-miss of the real password doesn't stay on screen a click on the eye away. The email stays.
   A wrong, expired or used-up 2FA code empties its boxes too.
+- While a form waits for the server, the face watches its button, wide-eyed, then worries or nods at the answer.
 - Releases: production is deployed only from a version tag (`v1.2.3`), after the CI checks pass and only when this
   file has an entry for that version. Pull requests and pushes to `main` are checked but not deployed.

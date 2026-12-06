@@ -1,6 +1,7 @@
 import type { Face, FaceExpression } from 'morphico'
 import { useRef, useState, type ChangeEvent, type FocusEvent, type PointerEvent } from 'react'
 import { email as emailSchema } from '@shared/validation'
+import { useBusy } from '../useBusy'
 import type { WatchedForm } from './WatchingFace'
 
 /** The `data-field` around a focused input or its button, e.g. "password". */
@@ -44,6 +45,8 @@ export function useWatchedForm(
   } | null>(null)
   const [toastElement, setToastElement] = useState<HTMLElement | null>(null)
   const toastCount = useRef(0)
+  // Here rather than in each form, so the face knows when the form is waiting.
+  const busy = useBusy()
 
   const state: WatchedForm = {
     focus,
@@ -57,11 +60,14 @@ export function useWatchedForm(
     hovered,
     alarmed,
     toast: toastElement,
+    busy: busy.active,
     resting,
   }
 
   return {
     email,
+    /** The form's request: start() and `await stop()` it; pass `busy.active` to its submit Button. */
+    busy,
     /** How long the password typed in a field is, e.g. for "8 more to go". */
     passwordLength: (name = 'password') => passwordLengths[name] ?? 0,
     /** A submit failed: the face is disappointed and shakes its head. */

@@ -4,7 +4,6 @@ import { PASSWORD_MIN_LENGTH } from '@shared/password-policy'
 import { resetPasswordSchema, validate, type FieldErrors } from '@shared/validation'
 import { authClient } from '@/lib/auth-client'
 import { Button, LinkButton } from '@/ui/Button'
-import { useBusy } from '@/ui/useBusy'
 import { faceFor } from '@/ui/face/face-links'
 import { useWatchedForm } from '@/ui/face/useWatchedForm'
 import { WatchingFace } from '@/ui/face/WatchingFace'
@@ -29,11 +28,11 @@ export function ResetPasswordScreen({
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   // As on sign-up: checked from the first submit on, then on every change.
   const [checking, setChecking] = useState(false)
-  const submitting = useBusy()
   // Also when the link expires while the new password is being typed.
   const [linkDead, setLinkDead] = useState(token === null)
   const [changed, setChanged] = useState(false)
   const watched = useWatchedForm(email, onEmailChange, linkDead ? 'sad' : undefined)
+  const submitting = watched.busy
 
   // Whose link this is: for password managers (the hidden username field
   // below), and so sign-in or a new link request comes already filled in.

@@ -23,6 +23,8 @@ export type WatchedForm = {
   alarmed: boolean
   /** The message on screen, to look at. */
   toast: HTMLElement | null
+  /** The form was sent and waits for the server: the face watches the button. */
+  busy: boolean
   /** Shown when nothing else is going on, instead of 'normal' (e.g. 'sad' for a dead link). */
   resting?: FaceExpression
 }
@@ -37,8 +39,12 @@ function kindOf(focus: string | null) {
   return null
 }
 
-/** The link to look at: only while no one is typing in a field. */
-const hoveredLink = ({ focus, hovered }: WatchedForm) => (kindOf(focus) ? null : hovered)
+/** The link to look at: only while no one is typing in a field or waiting. */
+const hoveredLink = ({ focus, hovered, busy }: WatchedForm) =>
+  kindOf(focus) || busy ? null : hovered
+
+// Wide-eyed, holding its breath with you (focused squints too much: it looks asleep).
+const BUSY_EXPRESSION: FaceExpression = 'wonder'
 
 // The face (and its pupils) follow the caret along the text it reads: fully
 // right after TEXT_SPAN characters, or across a code's boxes as they fill.
@@ -63,6 +69,8 @@ function expressionFor(state: WatchedForm): FaceExpression {
   const focus = kindOf(state.focus)
   const link = hoveredLink(state)
   if (state.succeeded) return 'excited'
+  // Waiting with you: over any earlier worry, since you've tried again.
+  if (state.busy) return BUSY_EXPRESSION
   if (link) return link.dataset.face as FaceExpression
   if (state.alarmed) return 'worried'
   if (failed) return 'disappointed'
@@ -103,9 +111,9 @@ export function WatchingFace({
   )
   const expression = expressionFor(state)
   const link = hoveredLink(state)
-  const { focus, alarmed, toast } = state
-  // Not reading along while it looks at a link or worries about a message.
-  const share = link || alarmed ? null : readShare(state)
+  const { focus, alarmed, toast, busy } = state
+  // Not reading along while it looks at a link, waits, or worries about a message.
+  const share = link || busy || alarmed ? null : readShare(state)
 
   // Declared after useMorphLayer, so the face exists by the time this runs.
   useEffect(() => {
@@ -120,13 +128,17 @@ export function WatchingFace({
     void layerRef.current?.to(expression)
   }, [expression, layerRef])
 
-  // The pupils follow a link under the mouse, look at a message, and read
-  // the email (or the shown password) along as it's typed.
+  // The pupils watch the button while the form waits, follow a link under
+  // the mouse, look at a message, and read the email (or the shown password)
+  // along as it's typed.
   useEffect(() => {
     const guard = layerRef.current
     const field = focus && form.current?.elements.namedItem(focus)
+    const button = busy && form.current?.querySelector('button[type=submit]')
     if (!guard) return
-    if (link) {
+    if (button) {
+      guard.look(button)
+    } else if (link) {
       guard.look(link)
     } else if (alarmed && toast) {
       guard.look(toast)
@@ -136,16 +148,17 @@ export function WatchingFace({
     } else {
       guard.look()
     }
-  }, [link, alarmed, toast, focus, share, form, layerRef])
+  }, [busy, link, alarmed, toast, focus, share, form, layerRef])
 
   useEffect(() => {
     if (failures > 0) void layerRef.current?.react('shake')
   }, [failures, layerRef])
 
   const leanX = share !== null ? (share - 0.5) * 2 * LEAN_PX : 0
-  // Looks down at the text it's reading and at a message under the button;
-  // up and away from a hidden password.
-  const leanY = share !== null || alarmed ? 6 : kindOf(focus) === 'password' ? -4 : 0
+  // Looks down at the text it's reading, the button it waits on and a message
+  // under it; up and away from a hidden password.
+  const leanY =
+    share !== null || busy || alarmed ? 6 : kindOf(focus) === 'password' ? -4 : 0
 
   return (
     <div
