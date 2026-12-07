@@ -123,9 +123,8 @@ export function SignUpScreen({ onNavigate, email, onEmailChange }: ScreenProps) 
           )}
         </div>
         <p className={styles.terms}>
-          By creating an account, you agree to the <a href="/terms">Terms</a>
-          <br />
-          and the <a href="/privacy">Privacy Policy</a>.
+          By signing up, you agree to the <a href="/terms">Terms</a> and{' '}
+          <a href="/privacy">Privacy Policy</a>.
         </p>
       </form>
 
