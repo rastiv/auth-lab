@@ -1,4 +1,11 @@
+/* Always as tall as a title over a two-line subtitle (the longest one), text
+   at the bottom: the steps are centred in the room above, so a subtitle that
+   changes between one and two lines would move them while they fade in. */
 .text {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: calc(1.375rem * 1.5 + 0.25rem + 3em);
   text-align: center;
 }
 

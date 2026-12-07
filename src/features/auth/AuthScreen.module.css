@@ -70,6 +70,8 @@
 
 .terms a {
   color: var(--color-text);
+  /* On a phone the line breaks before "Privacy Policy", never inside it. */
+  white-space: nowrap;
 }
 
 /* In the form's place once it has done its job, e.g. "Check your inbox". */
