@@ -4,7 +4,7 @@ All notable changes to https://auth.rastiv.dev are documented here. Versions fol
 [Semantic Versioning](https://semver.org/): patch = fixes, minor = new features or screens,
 major = a change that breaks existing accounts or sign-in flows.
 
-## Unreleased
+## 1.0.1
 
 - When Cloudflare asks for the "Verify you are human" click, the face no longer slides down onto the heading, and
   the checkbox is as wide as the fields, with room above the submit button. It also follows the theme toggle
