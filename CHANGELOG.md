@@ -4,7 +4,7 @@ All notable changes to https://auth.rastiv.dev are documented here. Versions fol
 [Semantic Versioning](https://semver.org/): patch = fixes, minor = new features or screens,
 major = a change that breaks existing accounts or sign-in flows.
 
-## Unreleased
+## 1.0.2
 
 - Sign in and sign up fit on a shorter window without scrolling (from about 780px high): the form starts closer to
   the top of its card, the explanation panel lines up with it, and the sign-up consent fits on one line.
