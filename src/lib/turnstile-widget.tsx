@@ -11,6 +11,7 @@ declare global {
         options: {
           sitekey: string
           appearance: 'always' | 'execute' | 'interaction-only'
+          size: 'normal' | 'flexible' | 'compact'
           theme: 'light' | 'dark'
           callback: (token: string) => void
           'expired-callback': () => void
@@ -61,6 +62,9 @@ export function TurnstileWidget({
           // Every request is still verified; the widget only becomes visible
           // when Cloudflare asks the visitor to click.
           appearance: 'interaction-only',
+          // As wide as the fields (at least 300px); the inside is Cloudflare's
+          // iframe, so theme and width are all we can style.
+          size: 'flexible',
           // Our theme, not the system's: they can differ (src/ui/ThemeToggle.tsx).
           theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
           callback: onToken,
