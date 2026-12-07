@@ -8,6 +8,8 @@ major = a change that breaks existing accounts or sign-in flows.
 
 - Sign in and sign up fit on a shorter window without scrolling (from about 780px high): the form starts closer to
   the top of its card, the explanation panel lines up with it, and the sign-up consent fits on one line.
+- The explanation steps no longer jump up while they come in when the subtitle under them changes between one and
+  two lines: the title block always keeps room for two.
 ## 1.0.1
 
 - When Cloudflare asks for the "Verify you are human" click, the face no longer slides down onto the heading, and
