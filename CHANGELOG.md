@@ -7,7 +7,8 @@ major = a change that breaks existing accounts or sign-in flows.
 ## Unreleased
 
 - When Cloudflare asks for the "Verify you are human" click, the face no longer slides down onto the heading, and
-  the checkbox is as wide as the fields.
+  the checkbox is as wide as the fields, with room above the submit button. It also follows the theme toggle
+  instead of keeping the theme it was drawn in.
 
 ## 1.0.0
 

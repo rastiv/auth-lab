@@ -1,0 +1,4 @@
+/* The checkbox is on screen: room between it and the submit button under it. */
+.shown {
+  margin-bottom: 0.75rem;
+}
