@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import styles from './turnstile-widget.module.css'
 
 declare global {
   interface ImportMetaEnv {
@@ -11,10 +12,12 @@ declare global {
         options: {
           sitekey: string
           appearance: 'always' | 'execute' | 'interaction-only'
+          size: 'normal' | 'flexible' | 'compact'
           theme: 'light' | 'dark'
           callback: (token: string) => void
           'expired-callback': () => void
           'error-callback': () => void
+          'before-interactive-callback': () => void
         },
       ): string
       remove(widgetId: string): void
@@ -40,6 +43,16 @@ function loadScript() {
   return scriptPromise
 }
 
+// Our theme, not the system's: they can differ (src/ui/ThemeToggle.tsx sets
+// data-theme on <html>).
+function subscribeToTheme(onChange: () => void) {
+  const observer = new MutationObserver(onChange)
+  observer.observe(document.documentElement, { attributeFilter: ['data-theme'] })
+  return () => observer.disconnect()
+}
+
+const currentTheme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
+
 export function TurnstileWidget({
   onToken,
   onError,
@@ -49,6 +62,10 @@ export function TurnstileWidget({
   onError: () => void
 }) {
   const container = useRef<HTMLDivElement>(null)
+  const theme = useSyncExternalStore(subscribeToTheme, currentTheme)
+  // Cloudflare asked for the click, so the checkbox is on screen: it gets
+  // room above the submit button. Hidden, it takes no room at all.
+  const [shown, setShown] = useState(false)
 
   useEffect(() => {
     let widgetId: string | undefined
@@ -56,19 +73,24 @@ export function TurnstileWidget({
     loadScript()
       .then(() => {
         if (unmounted || !container.current || !window.turnstile) return
+        // A theme change renders the widget again (the iframe can't restyle
+        // itself). The token already issued stays valid until it's used.
         widgetId = window.turnstile.render(container.current, {
           sitekey: import.meta.env.VITE_TURNSTILE_SITE_KEY,
           // Every request is still verified; the widget only becomes visible
           // when Cloudflare asks the visitor to click.
           appearance: 'interaction-only',
-          // Our theme, not the system's: they can differ (src/ui/ThemeToggle.tsx).
-          theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+          // As wide as the fields (at least 300px); the inside is Cloudflare's
+          // iframe, so theme and width are all we can style.
+          size: 'flexible',
+          theme,
           callback: onToken,
           'expired-callback': () => onToken(undefined),
           'error-callback': () => {
             onToken(undefined)
             onError()
           },
+          'before-interactive-callback': () => setShown(true),
         })
       })
       .catch((error: unknown) => {
@@ -78,8 +100,10 @@ export function TurnstileWidget({
     return () => {
       unmounted = true
       if (widgetId) window.turnstile?.remove(widgetId)
+      // The next widget (after a theme change) starts hidden again.
+      setShown(false)
     }
-  }, [onToken, onError])
+  }, [onToken, onError, theme])
 
-  return <div ref={container} />
+  return <div ref={container} className={shown ? styles.shown : undefined} />
 }

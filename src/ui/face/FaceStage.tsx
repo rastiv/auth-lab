@@ -45,7 +45,9 @@ export function FaceStage({ children }: { children: ReactNode }) {
   const slot = driver?.slot
 
   // Over its slot, which moves when the content changes height (the column
-  // is centred) or the window is resized.
+  // is centred) or the window is resized. The stage itself may keep its size
+  // while a screen grows inside it (e.g. the Turnstile checkbox appears), so
+  // every box between the slot and the stage is watched too.
   useLayoutEffect(() => {
     const stage = stageRef.current
     if (!stage || !slot) return
@@ -57,6 +59,9 @@ export function FaceStage({ children }: { children: ReactNode }) {
     }
     place()
     const observer = new ResizeObserver(place)
+    for (let box: HTMLElement | null = slot; box && box !== stage; box = box.parentElement) {
+      observer.observe(box)
+    }
     observer.observe(stage)
     window.addEventListener('resize', place)
     return () => {
