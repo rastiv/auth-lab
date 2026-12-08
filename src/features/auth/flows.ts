@@ -54,23 +54,6 @@ export function flowOf(screen: Screen): Flow {
   return FLOWS[screen in MESSAGE_FROM ? MESSAGE_FROM[screen as MessageScreen] : (screen as FormScreen)]
 }
 
-// The first two steps of either 2FA method.
-const PASSWORD_CHECKED: FlowStep = {
-  icon: LockKeyhole,
-  title: 'Password checked',
-  caption: 'Right password, but no session yet. The server waits for a second proof.',
-}
-const SIGN_IN_PENDING: FlowStep = {
-  icon: Hourglass,
-  title: 'Sign-in on hold',
-  caption: 'A signed cookie remembers who is halfway in, for 10 minutes only.',
-}
-const SESSION_REMEMBERED: FlowStep = {
-  icon: Cookie,
-  title: 'Session cookie',
-  caption: 'HttpOnly. "Remember this device" skips the code here for 30 days.',
-}
-
 // Who takes part in a flow drawn as a sequence diagram.
 const BROWSER: Lane = { label: 'Browser', icon: AppWindow }
 const SERVER: Lane = { label: 'Server', icon: Server }
@@ -78,6 +61,39 @@ const DATABASE: Lane = { label: 'DB', icon: Database }
 const TURNSTILE: Lane = { label: 'Turnstile', icon: ShieldCheck }
 const HIBP: Lane = { label: 'HIBP', icon: ScanSearch }
 const RESEND: Lane = { label: 'Resend', icon: Send }
+// The authenticator app: it never talks to the server, you read its code.
+const PHONE: Lane = { label: 'Phone', icon: Smartphone }
+
+// The first two steps and the last one of every 2FA method. Better-Auth's
+// sign-in makes a session as usual; with 2FA on, its after-hook deletes it
+// again and keeps a pending sign-in instead, with a count of wrong codes.
+const PASSWORD_CHECKED: FlowStep = {
+  icon: LockKeyhole,
+  title: 'Password checked',
+  caption: 'Right password, but no session yet. The server waits for a second proof.',
+  messages: [
+    { from: BROWSER, to: SERVER, label: 'POST /sign-in/email' },
+    { from: SERVER, to: SERVER, label: 'password ok' },
+  ],
+}
+const SIGN_IN_PENDING: FlowStep = {
+  icon: Hourglass,
+  title: 'Sign-in on hold',
+  caption: 'A signed cookie remembers who is halfway in, for 10 minutes only.',
+  messages: [
+    { from: SERVER, to: DATABASE, label: 'pending, 0 wrong codes' },
+    { from: SERVER, to: BROWSER, label: '2FA cookie, 10 min', reply: true },
+  ],
+}
+const SESSION_REMEMBERED: FlowStep = {
+  icon: Cookie,
+  title: 'Session cookie',
+  caption: 'HttpOnly. "Remember this device" skips the code here for 30 days.',
+  messages: [
+    { from: SERVER, to: DATABASE, label: 'new session' },
+    { from: SERVER, to: BROWSER, label: 'Set-Cookie', reply: true },
+  ],
+}
 
 // What the server really does, step by step. Keep in sync with worker/auth.ts.
 const FLOWS: Record<FormScreen, Flow> = {
@@ -358,6 +374,7 @@ const FLOWS: Record<FormScreen, Flow> = {
   'two-factor-app': {
     title: 'Two-factor sign-in',
     subtitle: 'What happens after the right password, before you are in.',
+    lanes: [PHONE, BROWSER, SERVER, DATABASE],
     steps: [
       PASSWORD_CHECKED,
       SIGN_IN_PENDING,
@@ -365,11 +382,20 @@ const FLOWS: Record<FormScreen, Flow> = {
         icon: Smartphone,
         title: 'Code from your app',
         caption: 'Made on your phone from a shared secret and the clock. Nothing is sent to it.',
+        messages: [
+          { from: PHONE, to: BROWSER, label: 'you type 6 digits' },
+          { from: BROWSER, to: SERVER, label: 'POST /two-factor/verify-totp' },
+        ],
       },
       {
         icon: ShieldCheck,
         title: 'Code checked',
         caption: 'Against the secret, stored encrypted. 5 wrong codes end this sign-in.',
+        messages: [
+          { from: SERVER, to: DATABASE, label: 'TOTP secret' },
+          { from: DATABASE, to: SERVER, label: 'encrypted', reply: true },
+          { from: SERVER, to: SERVER, label: 'decrypt, compare' },
+        ],
       },
       SESSION_REMEMBERED,
     ],
@@ -377,6 +403,7 @@ const FLOWS: Record<FormScreen, Flow> = {
   'two-factor-email': {
     title: 'Two-factor sign-in by email',
     subtitle: 'What happens after the right password, before you are in.',
+    lanes: [BROWSER, SERVER, DATABASE, RESEND],
     steps: [
       PASSWORD_CHECKED,
       SIGN_IN_PENDING,
@@ -384,11 +411,21 @@ const FLOWS: Record<FormScreen, Flow> = {
         icon: MailCheck,
         title: 'Code emailed',
         caption: '6 random digits, stored only as a hash. Works for 5 minutes.',
+        messages: [
+          { from: BROWSER, to: SERVER, label: 'POST /two-factor/send-otp' },
+          { from: SERVER, to: DATABASE, label: 'SHA-256 of code' },
+          { from: SERVER, to: RESEND, label: 'code (background)' },
+        ],
       },
       {
         icon: ShieldAlert,
         title: 'The weaker option',
         caption: 'Whoever can read your inbox gets the code too. An authenticator app avoids that.',
+        messages: [
+          { from: RESEND, to: BROWSER, label: 'you type it from the inbox' },
+          { from: BROWSER, to: SERVER, label: 'POST /two-factor/verify-otp' },
+          { from: SERVER, to: DATABASE, label: 'hashes match?' },
+        ],
       },
       SESSION_REMEMBERED,
     ],
@@ -396,6 +433,7 @@ const FLOWS: Record<FormScreen, Flow> = {
   'two-factor-backup': {
     title: 'Signing in with a backup code',
     subtitle: 'For a lost or broken phone, after the right password.',
+    lanes: [BROWSER, SERVER, DATABASE],
     steps: [
       PASSWORD_CHECKED,
       SIGN_IN_PENDING,
@@ -403,11 +441,18 @@ const FLOWS: Record<FormScreen, Flow> = {
         icon: FileKey,
         title: 'A code you saved',
         caption: 'One of 10, shown only once when you turned on two-factor authentication.',
+        messages: [{ from: BROWSER, to: SERVER, label: 'POST /two-factor/verify-backup-code' }],
       },
       {
         icon: ShieldCheck,
         title: 'Code checked and used up',
         caption: 'The list is stored encrypted. Each code works once, then it is gone.',
+        messages: [
+          { from: SERVER, to: DATABASE, label: 'backup codes' },
+          { from: DATABASE, to: SERVER, label: 'encrypted', reply: true },
+          { from: SERVER, to: SERVER, label: 'decrypt, match' },
+          { from: SERVER, to: DATABASE, label: 'list without it' },
+        ],
       },
       SESSION_REMEMBERED,
     ],

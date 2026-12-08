@@ -19,6 +19,10 @@ major = a change that breaks existing accounts or sign-in flows.
 - Forgot password and choosing a new one are explained the same way, one half each: asking for a reset link (rate
   limit, bot check, the token stored only as a SHA-256 hash, the same answer for any address, the email sent in the
   background) and saving the new password (breach check, PBKDF2, every session deleted, an email that it changed).
+- The three two-factor sign-in screens (authenticator app, email code, backup code) are explained the same way:
+  the session the password earned is deleted and a pending sign-in kept instead, then the code goes from your phone,
+  your inbox or your saved list to the server, is checked against the encrypted secret, the hashed code or the
+  encrypted list, and only then is there a session.
 - The steps of a diagram are marked with their icons instead of numbers, and the step card's title and caption
   change like the explanation's title below it.
 
