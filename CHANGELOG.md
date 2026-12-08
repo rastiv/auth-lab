@@ -4,6 +4,12 @@ All notable changes to https://auth.rastiv.dev are documented here. Versions fol
 [Semantic Versioning](https://semver.org/): patch = fixes, minor = new features or screens,
 major = a change that breaks existing accounts or sign-in flows.
 
+## Unreleased
+
+- Sign in is explained as an animated sequence diagram: browser, server, database and Turnstile, with each step's
+  requests drawn one after another and its caption below. It plays once, and can be paused, stepped through or
+  replayed. It also shows a step the list left out: the rate limit (5 tries a minute per IP address).
+
 ## 1.0.2
 
 - Sign in and sign up fit on a shorter window without scrolling (from about 780px high): the form starts closer to

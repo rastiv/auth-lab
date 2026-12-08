@@ -1,10 +1,31 @@
 import type { ComponentType } from 'react'
 import styles from './FlowDiagram.module.css'
 
+type Icon = ComponentType<{ size?: number; 'aria-hidden'?: boolean }>
+
+/** A party in a sequence diagram (the browser, the server, …): one column. */
+export type Lane = {
+  label: string
+  icon: Icon
+}
+
+/**
+ * One arrow in a sequence diagram: a request, or a `reply` to one (dashed).
+ * From a lane to itself: work done there (e.g. hashing), shown on its line.
+ */
+export type Message = {
+  from: Lane
+  to: Lane
+  label: string
+  reply?: boolean
+}
+
 export type FlowStep = {
-  icon: ComponentType<{ size?: number; 'aria-hidden'?: boolean }>
+  icon: Icon
   title: string
   caption: string
+  /** What travels between the lanes in this step (with `Flow.lanes`). */
+  messages?: Message[]
 }
 
 /** The explanation shown next to a form. */
@@ -12,6 +33,8 @@ export type Flow = {
   title: string
   subtitle: string
   steps: FlowStep[]
+  /** Who takes part, left to right: shown as a sequence diagram (SequenceDiagram), played step by step. */
+  lanes?: Lane[]
 }
 
 /** The steps come in one after another, the last one this long after the first begins. */

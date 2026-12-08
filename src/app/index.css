@@ -43,6 +43,8 @@
   --color-ring: rgb(109 40 217 / 14%);
   --color-glass: rgb(237 237 240 / 55%);
   --color-glass-border: rgb(255 255 255 / 70%);
+  /* Labels in a sequence diagram: see-through, blurring what passes behind (HUD). */
+  --color-hud: rgb(255 255 255 / 60%);
   --color-icon: rgb(109 40 217 / 9%);
   --color-icon-border: rgb(109 40 217 / 18%);
 
@@ -83,6 +85,7 @@
   --color-ring: rgb(167 139 250 / 13%);
   --color-glass: rgb(20 20 23 / 45%);
   --color-glass-border: rgb(255 255 255 / 8%);
+  --color-hud: rgb(20 20 23 / 55%);
   --color-icon: rgb(139 92 246 / 14%);
   --color-icon-border: rgb(139 92 246 / 28%);
 
