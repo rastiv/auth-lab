@@ -2,10 +2,12 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  width: 100%;
-  /* Just above one column (900px), as wide as the panel: in line with the brand. */
-  max-width: 29rem;
-  margin: auto;
+  /* Just above one column (900px), 5px wider than the panel's content on
+     each side (into its padding), centred: the flex parent lets it stick out
+     evenly. */
+  width: min(29.5rem, 100% + 0.625rem);
+  align-self: center;
+  margin-block: auto;
   --mono: ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
 }
 
@@ -69,6 +71,13 @@
   flex-direction: column;
   align-items: center;
   gap: 0.25rem;
+}
+
+/* Many lanes on a phone: smaller names, so neighbours don't run together. */
+@media (max-width: 480px) {
+  .crowded .lanes {
+    font-size: 0.625rem;
+  }
 }
 
 .laneIcon {
@@ -178,7 +187,9 @@
 
 .row {
   position: relative;
-  height: 1.875rem;
+  /* 30px, or less when there are more than 10: the diagram keeps its height
+     (sign-up still fits a 780px window without scrolling). */
+  height: min(1.875rem, calc(18.75rem / var(--rows)));
   margin-left: var(--gutter);
 }
 
@@ -201,6 +212,11 @@
   line-height: 15px; /* + 1px on top: monospace caps sit high in their line */
   white-space: nowrap;
   transform: translateX(-50%);
+}
+
+.fromEdge .label {
+  left: -0.3125rem;
+  transform: none;
 }
 
 .done .label,

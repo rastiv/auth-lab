@@ -73,10 +73,16 @@ export function SequenceDiagram({
   return (
     <div
       className={`${styles.root} ${waiting ? styles.held : ''}`}
-      style={{ '--lanes': lanes.length, '--row-ms': `${ROW_MS}ms` } as CSSProperties}
+      style={
+        {
+          '--lanes': lanes.length,
+          '--rows': steps.reduce((rows, s) => rows + (s.messages?.length ?? 0), 0),
+          '--row-ms': `${ROW_MS}ms`,
+        } as CSSProperties
+      }
     >
       {/* The picture of the steps below: the caption card says it in words. */}
-      <div className={styles.diagram} aria-hidden>
+      <div className={`${styles.diagram} ${lanes.length > 4 ? styles.crowded : ''}`} aria-hidden>
         <div className={styles.lanes}>
           {lanes.map(({ label, icon: Icon }) => (
             <span key={label} className={styles.lane}>
@@ -104,7 +110,13 @@ export function SequenceDiagram({
               >
                 <span className={styles.number}>{index + 1}</span>
                 {s.messages?.map((message, row) => (
-                  <MessageRow key={row} message={message} center={center} delay={row * ROW_MS} />
+                  <MessageRow
+                    key={row}
+                    message={message}
+                    center={center}
+                    first={lanes[0]}
+                    delay={row * ROW_MS}
+                  />
                 ))}
               </div>
             )
@@ -208,10 +220,13 @@ export function SequenceDiagram({
 function MessageRow({
   message: { from, to, label, reply = false },
   center,
+  first,
   delay,
 }: {
   message: Message
   center: (lane: Lane) => number
+  /** The leftmost lane. */
+  first: Lane
   delay: number
 }) {
   const style = { '--delay': `${delay}ms` } as CSSProperties
@@ -226,10 +241,13 @@ function MessageRow({
   }
   const start = center(from)
   const end = center(to)
+  // Centred on an arrow from the first lane, a long label would stick out
+  // over the step numbers: it starts at that lane's line instead.
+  const fromEdge = from === first || to === first
   return (
     <div className={styles.row} style={style}>
       <span
-        className={`${styles.arrow} ${end < start ? styles.leftward : ''} ${reply ? styles.reply : ''}`}
+        className={`${styles.arrow} ${end < start ? styles.leftward : ''} ${reply ? styles.reply : ''} ${fromEdge ? styles.fromEdge : ''}`}
         style={{ left: `${Math.min(start, end)}%`, width: `${Math.abs(end - start)}%` }}
       >
         <span className={styles.label}>{label}</span>

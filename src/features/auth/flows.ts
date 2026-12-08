@@ -11,11 +11,13 @@ import {
   Mail,
   MailCheck,
   ScanSearch,
+  Send,
   Server,
   ShieldAlert,
   ShieldCheck,
   Smartphone,
   UserRound,
+  UserSearch,
 } from 'lucide-react'
 import type { Flow, FlowStep, Lane } from '@/ui/FlowDiagram'
 
@@ -71,8 +73,10 @@ const SESSION_REMEMBERED: FlowStep = {
 // Who takes part in a flow drawn as a sequence diagram.
 const BROWSER: Lane = { label: 'Browser', icon: AppWindow }
 const SERVER: Lane = { label: 'Server', icon: Server }
-const DATABASE: Lane = { label: 'Database', icon: Database }
+const DATABASE: Lane = { label: 'DB', icon: Database }
 const TURNSTILE: Lane = { label: 'Turnstile', icon: ShieldCheck }
+const HIBP: Lane = { label: 'HIBP', icon: ScanSearch }
+const RESEND: Lane = { label: 'Resend', icon: Send }
 
 // What the server really does, step by step. Keep in sync with worker/auth.ts.
 const FLOWS: Record<FormScreen, Flow> = {
@@ -133,31 +137,63 @@ const FLOWS: Record<FormScreen, Flow> = {
   'sign-up': {
     title: 'Creating an account',
     subtitle: 'What happens on the server when you press Create account.',
+    lanes: [BROWSER, SERVER, DATABASE, TURNSTILE, HIBP, RESEND],
+    // Better-Auth's order. The breach check runs inside hashing, so a taken
+    // address goes through it too and takes as long to answer.
     steps: [
       {
         icon: UserRound,
         title: 'Email and password',
         caption: 'Sent to the server over HTTPS, encrypted on the way.',
+        messages: [{ from: BROWSER, to: SERVER, label: 'POST /sign-up/email' }],
+      },
+      {
+        icon: Gauge,
+        title: 'Rate limit',
+        caption: '3 tries a minute from one IP address, counted in the database so every server agrees.',
+        messages: [{ from: SERVER, to: DATABASE, label: 'tries from IP +1' }],
       },
       {
         icon: ShieldCheck,
         title: 'Bot check',
         caption: 'Cloudflare Turnstile, usually invisible, keeps bots from mass-creating accounts.',
+        messages: [
+          { from: SERVER, to: TURNSTILE, label: 'verify token' },
+          { from: TURNSTILE, to: SERVER, label: 'human', reply: true },
+        ],
+      },
+      {
+        icon: UserSearch,
+        title: 'Already registered?',
+        caption: 'Then you see the same answer, and the owner gets an email instead, so no one can probe.',
+        messages: [{ from: SERVER, to: DATABASE, label: 'user by email' }],
       },
       {
         icon: ScanSearch,
         title: 'Breach check',
         caption: 'Passwords leaked in known breaches are refused. Only 5 characters of a hash leave.',
+        messages: [
+          { from: SERVER, to: HIBP, label: '5 chars of SHA-1' },
+          { from: HIBP, to: SERVER, label: '~800 suffixes', reply: true },
+        ],
       },
       {
         icon: LockKeyhole,
         title: 'Password hashed',
         caption: 'Stored as a PBKDF2 hash, never as the password itself.',
+        messages: [
+          { from: SERVER, to: SERVER, label: 'PBKDF2 ×100k' },
+          { from: SERVER, to: DATABASE, label: 'new user + hash' },
+        ],
       },
       {
         icon: MailCheck,
         title: 'Verification link',
         caption: 'Proves the inbox is yours. No session until you open it.',
+        messages: [
+          { from: SERVER, to: BROWSER, label: 'no session', reply: true },
+          { from: SERVER, to: RESEND, label: 'link (background)' },
+        ],
       },
     ],
   },

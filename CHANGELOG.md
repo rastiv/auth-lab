@@ -9,6 +9,9 @@ major = a change that breaks existing accounts or sign-in flows.
 - Sign in is explained as an animated sequence diagram: browser, server, database and Turnstile, with each step's
   requests drawn one after another and its caption below. It plays once, and can be paused, stepped through or
   replayed. It also shows a step the list left out: the rate limit (5 tries a minute per IP address).
+- Sign up is explained the same way, with Have I Been Pwned and Resend as two more parties. It adds two steps the
+  list left out: the rate limit, and the check for an address that already has an account (the same answer either
+  way, so no one can probe).
 
 ## 1.0.2
 
