@@ -4,7 +4,7 @@ All notable changes to https://auth.rastiv.dev are documented here. Versions fol
 [Semantic Versioning](https://semver.org/): patch = fixes, minor = new features or screens,
 major = a change that breaks existing accounts or sign-in flows.
 
-## Unreleased
+## 1.1.0
 
 - Sign in is explained as an animated sequence diagram: browser, server, database and Turnstile, with each step's
   requests drawn one after another and its caption below. It plays once, and can be paused, stepped through or
