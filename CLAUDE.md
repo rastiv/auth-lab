@@ -42,7 +42,7 @@ src/             React app, feature-based (decided 2026-12-01)
                  flows.ts: the left-panel explanation for each screen
     account/     the signed-in page: AccountPage, Section, SignInMethods, TwoFactorSetting + dialogs, alerts, activity, flows.ts
     legal/       privacy policy and terms
-  ui/            design system, built from scratch (CSS Modules); ExplainerLayout + FlowDiagram (the two panels), Dialog
+  ui/            design system, built from scratch (CSS Modules); ExplainerLayout (the two panels) with FlowDiagram (cards) or SequenceDiagram (an animated sequence diagram, for a flow with lanes), Dialog
     face/        WatchingFace, useWatchedForm, face-links (the face above every form)
   lib/           auth-client, Turnstile
   assets/fonts/  self-hosted Open Sans

@@ -4,6 +4,28 @@ All notable changes to https://auth.rastiv.dev are documented here. Versions fol
 [Semantic Versioning](https://semver.org/): patch = fixes, minor = new features or screens,
 major = a change that breaks existing accounts or sign-in flows.
 
+## Unreleased
+
+- Sign in is explained as an animated sequence diagram: browser, server, database and Turnstile, with each step's
+  requests drawn one after another and its caption below. It plays once, and can be paused, stepped through or
+  replayed. It also shows a step the list left out: the rate limit (5 tries a minute per IP address).
+- Sign up is explained the same way, with Have I Been Pwned and Resend as two more parties. It adds two steps the
+  list left out: the rate limit, and the check for an address that already has an account (the same answer either
+  way, so no one can probe).
+- Magic link is explained the same way, both halves: asking for a link (rate limit, bot check, the token stored
+  only as a SHA-256 hash, the email through Resend) and opening it (the token used up, then the session cookie).
+  It also shows the defence against account pre-hijacking: if someone signed up with your address without
+  verifying it, their password and sessions are deleted before you get a session.
+- Forgot password and choosing a new one are explained the same way, one half each: asking for a reset link (rate
+  limit, bot check, the token stored only as a SHA-256 hash, the same answer for any address, the email sent in the
+  background) and saving the new password (breach check, PBKDF2, every session deleted, an email that it changed).
+- The three two-factor sign-in screens (authenticator app, email code, backup code) are explained the same way:
+  the session the password earned is deleted and a pending sign-in kept instead, then the code goes from your phone,
+  your inbox or your saved list to the server, is checked against the encrypted secret, the hashed code or the
+  encrypted list, and only then is there a session.
+- The steps of a diagram are marked with their icons instead of numbers, and the step card's title and caption
+  change like the explanation's title below it.
+
 ## 1.0.2
 
 - Sign in and sign up fit on a shorter window without scrolling (from about 780px high): the form starts closer to

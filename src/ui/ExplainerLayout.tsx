@@ -3,6 +3,7 @@ import { EXPLAINER_ID } from './explainer-id'
 import styles from './ExplainerLayout.module.css'
 import { ExplainerTitle } from './ExplainerTitle'
 import { FlowDiagram, type Flow } from './FlowDiagram'
+import { SequenceDiagram } from './SequenceDiagram'
 import { Brand } from './Misc'
 import { ThemeToggle } from './ThemeToggle'
 import { useOutThenIn } from './useOutThenIn'
@@ -32,7 +33,8 @@ export function ExplainerLayout({
   children: ReactNode
 }) {
   // The old steps fade out, and after a pause the new ones come in.
-  const steps = useOutThenIn(flow.steps, flow.title, STEPS_OUT_MS + STEPS_PAUSE_MS)
+  const steps = useOutThenIn(flow, flow.title, STEPS_OUT_MS + STEPS_PAUSE_MS)
+  const { lanes, steps: shownSteps } = steps.shown
   // Out of sight (under the form on a phone), they wait to come in until they're scrolled to.
   const { watch: watchSteps, waiting: stepsWaiting } = useWaitForView<HTMLDivElement>(steps.shownKey)
 
@@ -49,12 +51,17 @@ export function ExplainerLayout({
         <Brand className={styles.explainerBrand} />
         <div className={styles.flow}>
           <div ref={watchSteps} className={styles.steps}>
-            {/* Keyed: the next steps are new ones, so they come in (FlowDiagram). */}
+            {/* Keyed: the next steps are new ones, so they come in (and a
+                sequence diagram plays from its start). */}
             <div
               key={steps.shownKey}
               className={`${styles.stepSet} ${steps.leaving ? styles.leaving : ''}`}
             >
-              <FlowDiagram steps={steps.shown} waiting={stepsWaiting} />
+              {lanes ? (
+                <SequenceDiagram flow={{ ...steps.shown, lanes }} waiting={stepsWaiting} />
+              ) : (
+                <FlowDiagram steps={shownSteps} waiting={stepsWaiting} />
+              )}
             </div>
           </div>
           <ExplainerTitle
