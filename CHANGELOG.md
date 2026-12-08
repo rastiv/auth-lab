@@ -16,6 +16,9 @@ major = a change that breaks existing accounts or sign-in flows.
   only as a SHA-256 hash, the email through Resend) and opening it (the token used up, then the session cookie).
   It also shows the defence against account pre-hijacking: if someone signed up with your address without
   verifying it, their password and sessions are deleted before you get a session.
+- Forgot password and choosing a new one are explained the same way, one half each: asking for a reset link (rate
+  limit, bot check, the token stored only as a SHA-256 hash, the same answer for any address, the email sent in the
+  background) and saving the new password (breach check, PBKDF2, every session deleted, an email that it changed).
 - The steps of a diagram are marked with their icons instead of numbers, and the step card's title and caption
   change like the explanation's title below it.
 

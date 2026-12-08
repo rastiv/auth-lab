@@ -200,63 +200,94 @@ const FLOWS: Record<FormScreen, Flow> = {
   },
   'forgot-password': {
     title: 'Resetting a password',
-    subtitle: 'What happens when you ask for a reset link, and after you use it.',
+    // Opening the link and saving a new password: the reset-password flow.
+    subtitle: 'What happens when you ask for a reset link.',
+    lanes: [BROWSER, SERVER, DATABASE, TURNSTILE, RESEND],
     steps: [
       {
         icon: Mail,
         title: 'Your email',
         caption: 'The answer is the same whether or not it has an account, so no one can probe.',
+        messages: [{ from: BROWSER, to: SERVER, label: 'POST /request-password-reset' }],
+      },
+      {
+        icon: Gauge,
+        title: 'Rate limit',
+        caption: '3 requests a minute from one IP address, counted in the database so every server agrees.',
+        messages: [{ from: SERVER, to: DATABASE, label: 'tries from IP +1' }],
       },
       {
         icon: ShieldCheck,
         title: 'Bot check',
         caption: 'Cloudflare Turnstile keeps bots from flooding inboxes with reset emails.',
+        messages: [
+          { from: SERVER, to: TURNSTILE, label: 'verify token' },
+          { from: TURNSTILE, to: SERVER, label: 'human', reply: true },
+        ],
       },
       {
         icon: KeyRound,
         title: 'One-time link',
         caption: 'A random token, stored only as a hash. Works once, for 1 hour.',
+        messages: [{ from: SERVER, to: DATABASE, label: 'SHA-256 of token' }],
       },
       {
         icon: MailCheck,
         title: 'Sent in the background',
         caption: "So how long the answer takes doesn't reveal an account either.",
-      },
-      {
-        icon: LogOut,
-        title: 'Signed out everywhere',
-        caption: 'A new password ends every session, and we email you that it changed.',
+        messages: [
+          { from: SERVER, to: BROWSER, label: 'same answer', reply: true },
+          { from: SERVER, to: RESEND, label: 'link (background)' },
+        ],
       },
     ],
   },
   'reset-password': {
     title: 'Choosing a new password',
     subtitle: 'What happens on the server when you save it.',
+    lanes: [BROWSER, SERVER, DATABASE, HIBP, RESEND],
     steps: [
       {
         icon: KeyRound,
         title: 'Link checked',
         caption: 'Its token is hashed and looked up. Expired or used links stop here.',
+        messages: [
+          { from: BROWSER, to: SERVER, label: 'POST /reset-password' },
+          { from: SERVER, to: DATABASE, label: 'SHA-256 of token' },
+        ],
       },
       {
         icon: ScanSearch,
         title: 'Breach check',
         caption: 'Passwords leaked in known breaches are refused. Only 5 characters of a hash leave.',
+        messages: [
+          { from: SERVER, to: HIBP, label: '5 chars of SHA-1' },
+          { from: HIBP, to: SERVER, label: '~800 suffixes', reply: true },
+        ],
       },
       {
         icon: LockKeyhole,
         title: 'Password hashed',
         caption: 'Stored as a PBKDF2 hash, and the link is used up.',
+        messages: [
+          { from: SERVER, to: SERVER, label: 'PBKDF2 ×100k' },
+          { from: SERVER, to: DATABASE, label: 'new hash, token gone' },
+        ],
       },
       {
         icon: LogOut,
         title: 'Signed out everywhere',
         caption: 'Every session ends, in case someone else knew the old password.',
+        messages: [{ from: SERVER, to: DATABASE, label: 'delete all sessions' }],
       },
       {
         icon: MailCheck,
         title: 'Email that it changed',
         caption: "So you'd know at once if it wasn't you.",
+        messages: [
+          { from: SERVER, to: BROWSER, label: 'done, sign in', reply: true },
+          { from: SERVER, to: RESEND, label: 'password changed' },
+        ],
       },
     ],
   },
