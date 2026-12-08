@@ -12,6 +12,12 @@ major = a change that breaks existing accounts or sign-in flows.
 - Sign up is explained the same way, with Have I Been Pwned and Resend as two more parties. It adds two steps the
   list left out: the rate limit, and the check for an address that already has an account (the same answer either
   way, so no one can probe).
+- Magic link is explained the same way, both halves: asking for a link (rate limit, bot check, the token stored
+  only as a SHA-256 hash, the email through Resend) and opening it (the token used up, then the session cookie).
+  It also shows the defence against account pre-hijacking: if someone signed up with your address without
+  verifying it, their password and sessions are deleted before you get a session.
+- The steps of a diagram are marked with their icons instead of numbers, and the step card's title and caption
+  change like the explanation's title below it.
 
 ## 1.0.2
 

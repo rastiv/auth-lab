@@ -18,6 +18,7 @@ import {
   Smartphone,
   UserRound,
   UserSearch,
+  UserX,
 } from 'lucide-react'
 import type { Flow, FlowStep, Lane } from '@/ui/FlowDiagram'
 
@@ -262,31 +263,64 @@ const FLOWS: Record<FormScreen, Flow> = {
   'magic-link': {
     title: 'Signing in with a link',
     subtitle: 'What happens when you ask for a link, and when you open it.',
+    lanes: [BROWSER, SERVER, DATABASE, TURNSTILE, RESEND],
     steps: [
       {
         icon: Mail,
         title: 'Your email',
         caption: 'Every address gets a link. No account yet? Opening it creates one.',
+        messages: [{ from: BROWSER, to: SERVER, label: 'POST /sign-in/magic-link' }],
+      },
+      {
+        icon: Gauge,
+        title: 'Rate limit',
+        caption: '3 links a minute from one IP address, counted in the database so every server agrees.',
+        messages: [{ from: SERVER, to: DATABASE, label: 'tries from IP +1' }],
       },
       {
         icon: ShieldCheck,
         title: 'Bot check',
         caption: 'Cloudflare Turnstile keeps bots from flooding inboxes with sign-in links.',
+        messages: [
+          { from: SERVER, to: TURNSTILE, label: 'verify token' },
+          { from: TURNSTILE, to: SERVER, label: 'human', reply: true },
+        ],
       },
       {
         icon: KeyRound,
         title: 'One-time link',
         caption: 'A random token, stored only as a hash. Works once, for 5 minutes.',
+        messages: [
+          { from: SERVER, to: DATABASE, label: 'SHA-256 of token' },
+          { from: SERVER, to: RESEND, label: 'link' },
+          { from: SERVER, to: BROWSER, label: 'sent', reply: true },
+        ],
       },
       {
         icon: MailCheck,
         title: 'Opened from your inbox',
         caption: 'That is the whole check: no password, and no two-factor code.',
+        messages: [
+          { from: BROWSER, to: SERVER, label: 'GET /magic-link/verify' },
+          { from: SERVER, to: DATABASE, label: 'use up token' },
+        ],
+      },
+      {
+        // Account pre-hijacking: Better-Auth's revokeUnprovenAccountAccess.
+        icon: UserX,
+        title: 'Unverified account?',
+        caption:
+          'If someone signed up with your address without proving it, their password and sessions are deleted first.',
+        messages: [{ from: SERVER, to: DATABASE, label: 'wipe unproven logins' }],
       },
       {
         icon: Cookie,
         title: 'Session cookie',
         caption: 'HttpOnly, so scripts on the page can never read it.',
+        messages: [
+          { from: SERVER, to: DATABASE, label: 'new session' },
+          { from: SERVER, to: BROWSER, label: 'Set-Cookie', reply: true },
+        ],
       },
     ],
   },

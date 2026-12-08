@@ -146,20 +146,12 @@
   background: var(--color-icon);
 }
 
-.number {
+/* The step's icon in the left column, in the band's colour. */
+.marker {
   position: absolute;
   top: 50%;
-  left: 0.25rem;
+  left: 0.375rem;
   display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border: 1px solid var(--color-border-strong);
-  background: var(--color-surface);
-  color: var(--color-text-muted);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  line-height: 1;
   transform: translateY(-50%);
 }
 
@@ -179,11 +171,6 @@
   }
 }
 
-.current .number {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
 
 .row {
   position: relative;
@@ -510,18 +497,53 @@
   }
 }
 
-/* The title and caption: the old ones fade out, then the new ones fade in, in place. */
+/* The title and caption change as the explanation's title does (ExplainerTitle),
+   only faster (250ms out, 100ms pause, 300ms in):
+   each clips its own text, and the seam between them (the title's bottom
+   edge, the caption's top edge) is where the old ones slide into, the title
+   down and the caption up, slow then faster. After a pause the new ones come
+   out of it, fast then settling. */
+.fade {
+  overflow: hidden;
+}
+
 .fade > .leave {
-  animation: fade-out 160ms ease-in both;
+  animation: into-seam-down 250ms cubic-bezier(0.32, 0, 0.67, 0) both;
 }
 
 .fade > .enter {
-  animation: fade-in 260ms ease-out 140ms both;
+  animation: out-of-seam-down 300ms cubic-bezier(0.33, 1, 0.68, 1) 350ms both;
 }
 
-@keyframes fade-out {
+.caption > .leave {
+  animation-name: into-seam-up;
+}
+
+.caption > .enter {
+  animation-name: out-of-seam-up;
+}
+
+@keyframes into-seam-down {
   to {
-    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+@keyframes out-of-seam-down {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes into-seam-up {
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes out-of-seam-up {
+  from {
+    transform: translateY(-100%);
   }
 }
 

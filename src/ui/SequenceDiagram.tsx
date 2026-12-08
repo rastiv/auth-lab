@@ -108,7 +108,10 @@ export function SequenceDiagram({
                 className={`${styles.step} ${state}`}
                 onClick={() => choose(index)}
               >
-                <span className={styles.number}>{index + 1}</span>
+                {/* The step's icon, as on the card below: they read as one. */}
+                <span className={styles.marker}>
+                  <s.icon size={16} aria-hidden />
+                </span>
                 {s.messages?.map((message, row) => (
                   <MessageRow
                     key={row}
