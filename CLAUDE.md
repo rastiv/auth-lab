@@ -31,6 +31,15 @@ Better-Auth's default `scrypt` falls back to pure JS on Workers and can exceed t
 
 Measured in production (2026-11-12): PBKDF2-SHA256 costs about 15 ms CPU per 100k iterations; sign-up/sign-in take 17-25 ms CPU in total. The free plan did not reject these requests (20 parallel sign-ins all succeeded), but that is observed behaviour, not a guarantee. Decision: stay on the free plan with 100k iterations (OWASP recommends 600k) and watch Workers Logs for exceeded-CPU errors. Moving to Workers Paid means raising `ITERATIONS` in `worker/password.ts` and adding rehash-on-login for existing hashes (not implemented yet).
 
+### Live trace (decided 2026-12-09)
+
+The endpoints in `TRACED_PATHS` (`worker/trace.ts`) answer with a standard `Server-Timing` header, and the activity log keeps the same steps with the event (`auth_event.trace`). "Recent activity" opens them as a table (`src/features/account/TraceDialog.tsx`); the animated diagram is only for the signed-out screens, not here (the user's call). Rules, since `Server-Timing` is a timing side channel:
+- Each endpoint lists the steps it may report; any other work is left out.
+- The same steps whether or not the account exists, tested both ways in `worker/trace.test.ts`.
+- Times only for steps whose cost doesn't depend on the account (the user lookup has none; there is no total).
+
+A new traced endpoint needs its path and steps in `TRACED_PATHS`, a flow in `flowOf` in `TraceDialog.tsx`, and a test. Tests fake outside services with `fakeOutside()`, under the trace's fetch wrapper, so traces include them.
+
 ## Structure
 
 ```
