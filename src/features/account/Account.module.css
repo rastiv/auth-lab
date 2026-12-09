@@ -145,13 +145,13 @@
 }
 
 /* An activity row with a trace: the whole row opens it. Its hover
-   background reaches a little past the text, into the box's padding. */
+   background fills the box from edge to edge (over the box's padding). */
 .rowButton {
-  width: calc(100% + 1rem);
-  margin-inline: -0.5rem;
-  padding-inline: 0.5rem;
+  width: calc(100% + 2rem);
+  margin-inline: -1rem;
+  padding-inline: 1rem;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: 0;
   background: transparent;
   color: inherit;
   font: inherit;
@@ -162,6 +162,17 @@
 
 .rowButton:hover {
   background: var(--color-surface-muted);
+}
+
+/* At the top and bottom of the box, the box's own corners (inside its border). */
+.item:first-child > .rowButton {
+  border-top-left-radius: calc(var(--radius-lg) - 1px);
+  border-top-right-radius: calc(var(--radius-lg) - 1px);
+}
+
+.item:last-child > .rowButton {
+  border-bottom-left-radius: calc(var(--radius-lg) - 1px);
+  border-bottom-right-radius: calc(var(--radius-lg) - 1px);
 }
 
 .rowButton:focus-visible {
