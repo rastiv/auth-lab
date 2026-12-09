@@ -57,7 +57,7 @@ describe("live trace of a sign-in", () => {
     expect(wrongPassword.status).toBe(401);
     expect(unknownEmail.status).toBe(401);
     const names = (response: Response) => stepsOf(response).map(([name]) => name);
-    expect(names(wrongPassword)).toEqual(["rate-limit", "user", "pbkdf2"]);
+    expect(names(wrongPassword)).toEqual(["rate-limit", "turnstile", "user", "pbkdf2"]);
     expect(names(unknownEmail)).toEqual(names(wrongPassword));
     // The lookup's time could differ with the account: it is never given.
     expect(stepsOf(unknownEmail)).toContainEqual(["user", null]);
@@ -71,7 +71,7 @@ describe("live trace of a sign-in", () => {
     });
     expect(signIn.status).toBe(200);
     const steps = Object.fromEntries(stepsOf(signIn));
-    expect(Object.keys(steps)).toEqual(["rate-limit", "user", "pbkdf2", "session"]);
+    expect(Object.keys(steps)).toEqual(["rate-limit", "turnstile", "user", "pbkdf2", "session"]);
     expect(steps.pbkdf2).toBeGreaterThan(0);
   });
 
@@ -113,6 +113,7 @@ describe("live trace of a sign-in", () => {
     const event = events.find(({ type }) => type === "sign_in");
     expect(event?.trace?.map(({ metric }) => metric)).toEqual([
       "rate-limit",
+      "turnstile",
       "user",
       "pbkdf2",
       "session",

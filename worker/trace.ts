@@ -174,12 +174,19 @@ const HOSTS: Record<string, Metric> = {
   "api.pwnedpasswords.com": "hibp",
 };
 
+/**
+ * Where the wrapped fetch passes calls on: the real fetch. Tests put their
+ * fakes here, under the wrapper, so a trace times them as it would the real
+ * services.
+ */
+export const outside = { fetch: globalThis.fetch.bind(globalThis) };
+
 // Better-Auth's captcha and breach-check plugins call the global fetch and
 // take no other, so it is wrapped once here. Outside a trace it only passes
 // the call on.
-const untracedFetch = globalThis.fetch;
 globalThis.fetch = (input, init) => {
   const url = input instanceof Request ? input.url : String(input);
   const metric = HOSTS[new URL(url).host];
-  return metric ? measure(metric, () => untracedFetch(input, init)) : untracedFetch(input, init);
+  const passOn = () => outside.fetch(input, init);
+  return metric ? measure(metric, passOn) : passOn();
 };

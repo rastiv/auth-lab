@@ -1,5 +1,6 @@
 import { env, exports } from "cloudflare:workers";
 import { vi } from "vitest";
+import { outside } from "../trace";
 
 export const ORIGIN = "https://auth-lab.test";
 // https in BETTER_AUTH_URL: Better-Auth uses the __Secure- cookie prefix.
@@ -12,10 +13,11 @@ type Outside = {
 
 /**
  * Fakes the services the Worker calls: Turnstile accepts every token, and Have
- * I Been Pwned knows only the passwords given. Returns the spy.
+ * I Been Pwned knows only the passwords given. Returns the spy. It sits under
+ * the live trace's fetch wrapper (worker/trace.ts), so traces include them.
  */
 export function fakeOutside({ pwned = [] }: Outside = {}) {
-  return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+  return vi.spyOn(outside, "fetch").mockImplementation(async (input) => {
     const url = String(input instanceof Request ? input.url : input);
     if (url.includes("challenges.cloudflare.com")) {
       return Response.json({ success: true });
