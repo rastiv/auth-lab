@@ -11,6 +11,7 @@ import { db } from "./db";
 import { authEvent } from "./db/schema";
 import { rememberDevice } from "./known-devices";
 import { describeRequest } from "./request-info";
+import { finishedTrace } from "./trace";
 
 type AuthMiddlewareContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
 
@@ -24,10 +25,18 @@ export function recordAuthEvent(
   method: AuthEventMethod | null,
   request: Request | undefined,
 ) {
+  // Taken now, while still in the request: the write runs after it.
+  const trace = finishedTrace();
   const write = async () => {
     const id = await userId;
     if (!id) return;
-    await db.insert(authEvent).values({ userId: id, type, method, ...describeRequest(request) });
+    await db.insert(authEvent).values({
+      userId: id,
+      type,
+      method,
+      ...describeRequest(request),
+      trace: (await trace) ?? null,
+    });
   };
   waitUntil(write().catch(console.error));
 }

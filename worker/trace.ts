@@ -39,8 +39,15 @@ const TIMED = new Set<Metric>(["rate-limit", "turnstile", "pbkdf2", "hibp", "ses
 /** The endpoints that send a trace. */
 const TRACED_PATHS = new Set(["/api/auth/sign-in/email"]);
 
-/** Each step's time in ms, in the order they first ran. */
-type Trace = Map<Metric, number>;
+/** One step of a finished trace: its time in ms, or null where none is given. */
+export type TraceStep = { metric: Metric; ms: number | null };
+
+type Trace = {
+  /** Each step's time in ms so far, in the order they first ran. */
+  times: Map<Metric, number>;
+  /** The steps as the response reports them, once it is ready. */
+  finished: Promise<TraceStep[] | undefined>;
+};
 
 const storage = new AsyncLocalStorage<Trace>();
 
@@ -52,33 +59,61 @@ export async function measure<T>(metric: Metric, work: () => Promise<T>): Promis
   try {
     return await work();
   } finally {
-    trace.set(metric, (trace.get(metric) ?? 0) + performance.now() - start);
+    trace.times.set(metric, (trace.times.get(metric) ?? 0) + performance.now() - start);
   }
+}
+
+/**
+ * The current request's trace as its response reports it, for the activity
+ * log to keep with the event. Undefined outside a traced request; the promise
+ * gives undefined if the request throws.
+ */
+export function finishedTrace() {
+  return storage.getStore()?.finished;
 }
 
 /** Runs one request; the traced endpoints answer with a Server-Timing header. */
 export async function withTrace(request: Request, handle: () => Promise<Response>) {
   if (!TRACED_PATHS.has(new URL(request.url).pathname)) return handle();
-  const trace: Trace = new Map();
-  const response = await storage.run(trace, handle);
+  let finish!: (steps: TraceStep[] | undefined) => void;
+  const trace: Trace = {
+    times: new Map(),
+    finished: new Promise((resolve) => (finish = resolve)),
+  };
+  let response: Response;
+  try {
+    response = await storage.run(trace, handle);
+  } catch (error) {
+    finish(undefined);
+    throw error;
+  }
   // Taken now: work still running in the background (emails, the activity
-  // log) never makes it into the header, however soon it finishes.
-  const header = serverTiming(trace, response);
+  // log) never makes it into the trace, however soon it finishes; the
+  // activity log waits for this and keeps the same steps.
+  const steps = finalSteps(trace.times, response);
+  finish(steps);
   const traced = new Response(response.body, response);
-  traced.headers.append("Server-Timing", header);
+  traced.headers.append("Server-Timing", serverTiming(steps));
   return traced;
 }
 
-function serverTiming(trace: Trace, response: Response) {
+function finalSteps(times: Map<Metric, number>, response: Response): TraceStep[] {
   const cookies = response.headers.getSetCookie();
-  const steps = new Map(trace);
+  const steps = new Map(times);
   // A session counts only if the browser gets it: with two-factor on,
   // Better-Auth makes one and deletes it again, keeping a pending sign-in.
   if (!cookies.some((cookie) => SESSION_COOKIE.test(cookie))) steps.delete("session");
   if (cookies.some((cookie) => TWO_FACTOR_COOKIE.test(cookie))) steps.set("two-factor", 0);
-  return [...steps]
-    .map(([metric, ms]) => {
-      const timing = TIMED.has(metric) ? `;dur=${ms.toFixed(1)}` : "";
+  return [...steps].map(([metric, ms]) => ({
+    metric,
+    ms: TIMED.has(metric) ? Math.round(ms * 10) / 10 : null,
+  }));
+}
+
+function serverTiming(steps: TraceStep[]) {
+  return steps
+    .map(({ metric, ms }) => {
+      const timing = ms === null ? "" : `;dur=${ms.toFixed(1)}`;
       return `${metric};desc="${DESCRIPTIONS[metric]}"${timing}`;
     })
     .join(", ");

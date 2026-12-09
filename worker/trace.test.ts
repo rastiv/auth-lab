@@ -27,6 +27,19 @@ async function verifiedUser(email: string, ip: string) {
   await env.DB.prepare("update user set email_verified = 1 where email = ?").bind(email).run();
 }
 
+/** The trace the activity log kept with a user's event (written after the response). */
+async function loggedTrace(email: string, type: string) {
+  return vi.waitFor(async () => {
+    const row = await env.DB.prepare(
+      "select trace from auth_event join user on user.id = auth_event.user_id where user.email = ? and type = ?",
+    )
+      .bind(email, type)
+      .first<{ trace: string | null }>();
+    if (!row) throw new Error(`No ${type} event yet`);
+    return row.trace === null ? null : JSON.parse(row.trace);
+  });
+}
+
 describe("live trace of a sign-in", () => {
   it("looks the same for a wrong password and an unknown email", async () => {
     await verifiedUser("known@example.test", "203.0.113.20");
@@ -67,6 +80,29 @@ describe("live trace of a sign-in", () => {
     const blocked = await call("/api/auth/sign-in/email", { body, ip: "203.0.113.24" });
     expect(blocked.status).toBe(429);
     expect(stepsOf(blocked).map(([name]) => name)).toEqual(["rate-limit"]);
+  });
+
+  it("is kept with the event in the activity log", async () => {
+    await verifiedUser("log@example.test", "203.0.113.25");
+    const failed = await call("/api/auth/sign-in/email", {
+      body: { email: "log@example.test", password: "not the password at all" },
+      ip: "203.0.113.25",
+    });
+    const signIn = await call("/api/auth/sign-in/email", {
+      body: { email: "log@example.test", password: PASSWORD },
+      ip: "203.0.113.25",
+    });
+
+    const asLogged = (response: Response) =>
+      stepsOf(response).map(([metric, ms]) => ({ metric, ms }));
+    expect(await loggedTrace("log@example.test", "sign_in_failed")).toEqual(asLogged(failed));
+    expect(await loggedTrace("log@example.test", "sign_in")).toEqual(asLogged(signIn));
+  });
+
+  it("leaves events of other requests without one", async () => {
+    // Sign-up is not traced yet: its event has no trace.
+    await verifiedUser("plain@example.test", "203.0.113.26");
+    expect(await loggedTrace("plain@example.test", "account_created")).toBeNull();
   });
 
   it("is only sent by the traced endpoints", async () => {

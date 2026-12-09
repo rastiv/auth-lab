@@ -10,6 +10,8 @@ major = a change that breaks existing accounts or sign-in flows.
   the steps the server ran (rate limit, Turnstile, user lookup, PBKDF2, session or a two-factor code) and how long
   the ones took whose cost does not depend on the account. A wrong password and an unknown email give the same
   steps, and the user lookup shows no time, so the header never tells whether an account exists.
+- The activity log keeps that trace with each sign-in event (new `trace` column in `auth_event`, migration 0005), so
+  it can be shown later from "Recent activity". Older events have none.
 - Build setup only, nothing changes on the site: morphico 1.8.0 no longer needs an exception from pnpm's minimum
   release age.
 
