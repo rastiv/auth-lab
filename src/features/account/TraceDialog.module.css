@@ -50,7 +50,7 @@
   line-height: 1.35;
 }
 
-/* Real numbers: lined up, in the brand colour like the diagram's times. */
+/* Real numbers: lined up, in the brand colour. */
 .table .time {
   padding-left: 1rem;
   color: var(--color-primary);
@@ -70,7 +70,7 @@
   font-style: italic;
 }
 
-/* A step that never ran: as faint as one still to come in the diagram. */
+/* A step that never ran: faint, so the ones that did stand out. */
 .missed {
   opacity: 0.45;
 }

@@ -2,8 +2,9 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import type { Metric, TraceStep } from "../shared/trace";
 
 // The live trace: what the server did for one request, sent back in the
-// standard Server-Timing header, so the explanation can replay the user's own
-// request (and anyone can see the same numbers in DevTools, under Timing).
+// standard Server-Timing header (anyone can see it in DevTools, under Timing)
+// and kept with the request's event in the activity log, where "Recent
+// activity" shows it as a table.
 //
 // Server-Timing is a timing side channel without the network's jitter, so
 // two rules keep it from telling whether an account exists:

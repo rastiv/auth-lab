@@ -63,10 +63,7 @@ export async function call(
 
 /** The session cookie a response set, ready for the next request's Cookie header. */
 export function sessionCookieOf(response: Response) {
-  const cookie = response.headers
-    .getSetCookie()
-    .find((line) => line.startsWith(`${SESSION_COOKIE}=`));
-  return cookie?.split(";")[0];
+  return cookieOf(response, "session_token");
 }
 
 /**
