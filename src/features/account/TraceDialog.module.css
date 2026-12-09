@@ -1,0 +1,102 @@
+/* What the server did: one row per step, the time on the right. */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.caption {
+  padding-bottom: 0.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.table thead th {
+  padding: 0 0 0.375rem;
+  border-bottom: 1px solid var(--color-border-strong);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.table tbody tr + tr {
+  border-top: 1px solid var(--color-border);
+}
+
+.table tbody th,
+.table tbody td {
+  padding: 0.5rem 0;
+  vertical-align: top;
+}
+
+.step {
+  display: flex;
+  gap: 0.625rem;
+  font-weight: normal;
+  text-align: left;
+}
+
+.icon {
+  flex: none;
+  margin-top: 0.125rem;
+  color: var(--color-text-muted);
+}
+
+.stepTitle {
+  display: block;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.detail {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+/* Real numbers: lined up, in the brand colour like the diagram's times. */
+.table .time {
+  padding-left: 1rem;
+  color: var(--color-primary);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table thead .time {
+  color: var(--color-text-muted);
+}
+
+.hidden {
+  color: var(--color-text-muted);
+  font-weight: normal;
+  font-style: italic;
+}
+
+/* A step that never ran: as faint as one still to come in the diagram. */
+.missed {
+  opacity: 0.45;
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: -0.5rem;
+}
+
+.outcome {
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.footnote {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
