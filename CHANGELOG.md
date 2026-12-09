@@ -22,6 +22,8 @@ major = a change that breaks existing accounts or sign-in flows.
 - Two-factor sign-ins are traced too: the sign-in on hold, the code check (authenticator app, email code or backup
   code) and the session; a wrong code stops before the session and says so. Turning on an authenticator app is traced
   as well. Each endpoint now lists the steps it may report, so no other work can slip into a trace.
+- Opening a magic link is traced too: the link check (its token, stored only as a hash), the account and the session.
+  The link answers with a redirect, so only the activity log shows it; a new and a known address take the same steps.
 - Build setup only, nothing changes on the site: morphico 1.8.0 no longer needs an exception from pnpm's minimum
   release age.
 

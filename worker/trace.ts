@@ -56,6 +56,10 @@ const TRACED_PATHS = new Map<string, ReadonlySet<Metric>>(
     "/api/auth/two-factor/verify-totp": TWO_FACTOR_STEPS,
     "/api/auth/two-factor/verify-otp": TWO_FACTOR_STEPS,
     "/api/auth/two-factor/verify-backup-code": TWO_FACTOR_STEPS,
+    // A redirect: the browser never reads this header, but the activity log
+    // keeps the trace. A new address gets an account first; saving it isn't
+    // a step this may report.
+    "/api/auth/magic-link/verify": ["rate-limit", "token", "user", "session"],
   } satisfies Record<string, Metric[]>).map(([path, steps]) => [path, new Set(steps)]),
 );
 

@@ -53,6 +53,8 @@ export async function call(
   return exports.default.fetch(
     new Request(`${ORIGIN}${path}`, {
       method: method ?? (body === undefined ? "GET" : "POST"),
+      // A redirect (e.g. a magic link or OAuth callback) is the answer itself.
+      redirect: "manual",
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     }),

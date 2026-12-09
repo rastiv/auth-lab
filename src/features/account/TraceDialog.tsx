@@ -91,6 +91,14 @@ function twoFactorSignIn(code: FlowStep): FlowStep[] {
   ]
 }
 
+// Opening a magic link: a new address gets its account on the way.
+const MAGIC_LINK: FlowStep[] = [
+  { metric: 'rate-limit' },
+  { metric: 'token', title: 'Link check', detail: 'Its token, stored only as a hash, used up' },
+  { metric: 'user', detail: 'By the email it was sent to, or a new account' },
+  { metric: 'session' },
+]
+
 // Turning on an authenticator app: its first code proves the setup worked.
 const APP_SETUP: FlowStep[] = [
   { metric: 'rate-limit' },
@@ -103,6 +111,7 @@ const APP_SETUP: FlowStep[] = [
 function flowOf({ type, method }: AuthEvent): FlowStep[] {
   if (type === 'account_created' && method === 'password') return PASSWORD_SIGN_UP
   if (type === 'two_factor_enabled' && method === 'app') return APP_SETUP
+  if (method === 'magic-link' && (type === 'sign_in' || type === 'account_created')) return MAGIC_LINK
   if (type === 'two_factor_failed' && method && CODE_CHECKS[method]) {
     return twoFactorSignIn(CODE_CHECKS[method])
   }

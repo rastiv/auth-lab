@@ -161,6 +161,42 @@ describe("live trace of a sign-up", () => {
   });
 });
 
+describe("live trace of a magic link", () => {
+  /** Asks for a magic link: the link from the email (logged, in tests). */
+  async function magicLink(email: string, ip: string) {
+    const logged: string[] = [];
+    const log = vi.spyOn(console, "log").mockImplementation((...args) => {
+      logged.push(args.join(" "));
+    });
+    try {
+      await call("/api/auth/sign-in/magic-link", { body: { email, callbackURL: "/" }, ip });
+      const link = await vi.waitFor(() => {
+        const found = logged.join(" ").match(/https:\/\/\S+\/magic-link\/verify\S+/)?.[0];
+        if (!found) throw new Error("No magic link yet");
+        return new URL(found);
+      });
+      return link.pathname + link.search;
+    } finally {
+      log.mockRestore();
+    }
+  }
+
+  it("looks the same for a new and an existing account, and is kept with both", async () => {
+    const email = "link@example.test";
+    const asNew = await call(await magicLink(email, "203.0.113.55"), { ip: "203.0.113.56" });
+    const asKnown = await call(await magicLink(email, "203.0.113.57"), { ip: "203.0.113.58" });
+
+    // A redirect, with the session cookie: the browser never reads the header.
+    expect(asNew.status).toBe(302);
+    const names = (response: Response) => stepsOf(response).map(([name]) => name);
+    expect(names(asNew)).toEqual(["rate-limit", "token", "user", "session"]);
+    expect(names(asKnown)).toEqual(names(asNew));
+
+    const asLogged = stepsOf(asNew).map(([metric, ms]) => ({ metric, ms }));
+    expect(await loggedTrace(email, "account_created", "magic-link")).toEqual(asLogged);
+  });
+});
+
 describe("live trace of a two-factor sign-in", () => {
   /** A verified account with an authenticator app turned on: its secret and backup codes. */
   async function withAuthenticatorApp(email: string, ip: string) {
