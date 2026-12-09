@@ -4,6 +4,11 @@ All notable changes to https://auth.rastiv.dev are documented here. Versions fol
 [Semantic Versioning](https://semver.org/): patch = fixes, minor = new features or screens,
 major = a change that breaks existing accounts or sign-in flows.
 
+## Unreleased
+
+- Build setup only, nothing changes on the site: morphico 1.8.0 no longer needs an exception from pnpm's minimum
+  release age.
+
 ## 1.1.0
 
 - Sign in is explained as an animated sequence diagram: browser, server, database and Turnstile, with each step's
