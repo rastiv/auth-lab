@@ -651,3 +651,16 @@
     visibility: hidden;
   }
 }
+
+/* --- A live run: a real request, replayed --- */
+
+/* A step that never ran in the request: as faint as one still to come. */
+.missed:not(.current):not(:hover) {
+  opacity: 0.3;
+}
+
+/* The real time, after an arrow's label. */
+.time {
+  color: var(--color-primary);
+  font-weight: 600;
+}

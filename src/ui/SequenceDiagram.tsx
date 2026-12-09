@@ -2,7 +2,8 @@ import type { AnimationEvent, CSSProperties } from 'react'
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react'
 import { iconsMedia } from 'morphico/sets/media'
-import type { Flow, Lane, Message } from './FlowDiagram'
+import type { Flow, Lane, LiveRun, Message } from './FlowDiagram'
+import { formatMs } from './format-ms'
 import { MorphIcon } from './MorphIcon'
 import styles from './SequenceDiagram.module.css'
 
@@ -20,12 +21,17 @@ type Mode = 'playing' | 'paused' | 'ended'
  * along the card's bottom edge shows it running out) and the next one comes.
  * It plays once; it can be paused, stepped through or replayed. With reduced
  * motion nothing moves by itself: it starts paused, the arrows already drawn.
+ *
+ * Given a `live` run (a real request), it replays that instead: only the
+ * steps that ran, with their real times on the arrows; the rest stay faint.
  */
 export function SequenceDiagram({
   flow,
+  live,
   waiting = false,
 }: {
   flow: Flow & { lanes: Lane[] }
+  live?: LiveRun
   /** Out of sight (e.g. under the form on a phone): held until scrolled to. */
   waiting?: boolean
 }) {
@@ -58,17 +64,35 @@ export function SequenceDiagram({
     else if (mode === 'paused') setMode('playing')
     else show(0, 'playing')
   }
-  // The caption's time ran out.
+  // In a live run: whether each step ran, and the last one that did.
+  const ran = steps.map(({ metric }) => !live || !metric || live.steps.has(metric))
+  const lastRan = ran.lastIndexOf(true)
+  // What a step's card says: in a live run, how it ended, or why a step never ran.
+  const captionOf = (index: number) => {
+    const { caption, skipped } = steps[index]
+    if (!live) return caption
+    if (ran[index]) return index === lastRan && live.outcome ? live.outcome : caption
+    if (index < lastRan) return skipped ?? 'Skipped in this request.'
+    return `Not reached: the request stopped at “${steps[lastRan].title}”.`
+  }
+  // A step's time in the live run, for the arrows that stand for it.
+  const timeOf = (message: Message) => {
+    const ms = live && message.metric ? live.steps.get(message.metric) : undefined
+    return typeof ms === 'number' ? formatMs(ms) : undefined
+  }
+
+  // The caption's time ran out: on to the next step (in a live run, the next that ran).
   const onTimeUp = (event: AnimationEvent) => {
     if (event.target !== event.currentTarget) return
-    if (step < steps.length - 1) show(step + 1, 'playing')
+    const next = ran.indexOf(true, step + 1)
+    if (next !== -1) show(next, 'playing')
     else setMode('ended')
   }
 
   const center = (lane: Lane) => ((lanes.indexOf(lane) + 0.5) / lanes.length) * 100
   const current = steps[step]
   const drawMs = (current.messages?.length ?? 0) * ROW_MS
-  const readMs = READ_BASE_MS + current.caption.length * READ_MS_PER_CHAR
+  const readMs = READ_BASE_MS + captionOf(step).length * READ_MS_PER_CHAR
 
   return (
     <div
@@ -105,7 +129,7 @@ export function SequenceDiagram({
               <div
                 // A new run remounts the current step, so its arrows draw again.
                 key={index === step ? `${index}-${run}` : index}
-                className={`${styles.step} ${state}`}
+                className={`${styles.step} ${state} ${ran[index] ? '' : styles.missed}`}
                 onClick={() => choose(index)}
               >
                 {/* The step's icon, as on the card below: they read as one. */}
@@ -116,6 +140,7 @@ export function SequenceDiagram({
                   <MessageRow
                     key={row}
                     message={message}
+                    time={timeOf(message)}
                     center={center}
                     first={lanes[0]}
                     delay={row * ROW_MS}
@@ -164,9 +189,9 @@ export function SequenceDiagram({
             </span>
           </span>
           <span className={`${styles.caption} ${styles.fade}`}>
-            {steps.map(({ title, caption }, index) => (
+            {steps.map(({ title }, index) => (
               <span key={title} className={versionOf(index)} aria-hidden={index !== step}>
-                {caption}
+                {captionOf(index)}
               </span>
             ))}
           </span>
@@ -222,11 +247,14 @@ export function SequenceDiagram({
 
 function MessageRow({
   message: { from, to, label, reply = false },
+  time,
   center,
   first,
   delay,
 }: {
   message: Message
+  /** In a live run, the real time of the step this arrow stands for. */
+  time?: string
   center: (lane: Lane) => number
   /** The leftmost lane. */
   first: Lane
@@ -238,6 +266,7 @@ function MessageRow({
       <div className={styles.row} style={style}>
         <span className={styles.work} style={{ left: `${center(from)}%` }}>
           {label}
+          {time && <span className={styles.time}> · {time}</span>}
         </span>
       </div>
     )
@@ -253,7 +282,10 @@ function MessageRow({
         className={`${styles.arrow} ${end < start ? styles.leftward : ''} ${reply ? styles.reply : ''} ${fromEdge ? styles.fromEdge : ''}`}
         style={{ left: `${Math.min(start, end)}%`, width: `${Math.abs(end - start)}%` }}
       >
-        <span className={styles.label}>{label}</span>
+        <span className={styles.label}>
+          {label}
+          {time && <span className={styles.time}> · {time}</span>}
+        </span>
         <span className={styles.line} />
         <svg className={styles.head} viewBox="0 0 8 10" width="8" height="10">
           <path d="M1 1l6 4-6 4" />
