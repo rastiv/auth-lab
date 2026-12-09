@@ -264,7 +264,8 @@ export function SecurityActivity() {
                     >
                       {content}
                       <span className={styles.rowHint}>
-                        Under the hood
+                        {/* Read out with the row: what pressing it shows. */}
+                        <span className={styles.hiddenText}>What the server did</span>
                         <ChevronRight size={16} aria-hidden />
                       </span>
                     </button>

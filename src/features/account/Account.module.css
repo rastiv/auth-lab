@@ -141,48 +141,53 @@
 .rowMeta {
   display: block;
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
 }
 
-/* An activity row with a trace: the whole row opens it. */
+/* An activity row with a trace: the whole row opens it. Its hover
+   background reaches a little past the text, into the box's padding. */
 .rowButton {
-  width: 100%;
+  width: calc(100% + 1rem);
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
   border: 0;
+  border-radius: var(--radius-md);
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background-color 150ms;
+}
+
+.rowButton:hover {
+  background: var(--color-surface-muted);
 }
 
 .rowButton:focus-visible {
   outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-  border-radius: 2px;
+  outline-offset: -2px;
 }
 
-/* Says what the row opens: a visible label, not only a pointer cursor. */
 .rowHint {
   display: flex;
   flex: none;
-  align-items: center;
-  gap: 0.125rem;
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
-  font-weight: 600;
+}
+
+/* For screen readers only. */
+.hiddenText {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
   white-space: nowrap;
 }
 
 .rowButton:hover .rowHint,
 .rowButton:focus-visible .rowHint {
   color: var(--color-primary);
-}
-
-/* On a phone the row needs the room: the arrow alone says it. */
-@media (max-width: 30rem) {
-  .rowHint {
-    font-size: 0;
-  }
 }
 
 .rowActions {

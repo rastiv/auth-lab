@@ -13,10 +13,11 @@ major = a change that breaks existing accounts or sign-in flows.
 - The activity log keeps that trace with each sign-in event (new `trace` column in `auth_event`, migration 0005), so
   it can be shown later from "Recent activity". Older events have none. `/api/activity` returns it with each event;
   the trace's step names are shared by the server and the page (`shared/trace.ts`).
-- In "Recent activity", a password sign-in (or a failed one) now opens "Under the hood": a table of what the server
-  did for that request, step by step, with the real times. Steps that never ran show faint (skipped or not reached),
-  the account lookup's time stays hidden, and a line says how the request ended. "Diagram" replays the same request
-  in the animated sequence diagram: real times on the arrows, steps that never ran faint, and where it stopped.
+- In "Recent activity", a password sign-in (or a failed one) is a row you can open (an arrow, a light background on
+  hover). It shows a table of what the server did for that request, step by step, with the real times. Steps that
+  never ran show faint (skipped or not reached), the account lookup's time stays hidden, and a line says how the
+  request ended. "Diagram" replays the same request in the animated sequence diagram: real times on the arrows, steps
+  that never ran faint, and where it stopped. The second line of every account-page row is a little smaller (12px).
 - Build setup only, nothing changes on the site: morphico 1.8.0 no longer needs an exception from pnpm's minimum
   release age.
 
