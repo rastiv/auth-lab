@@ -4,7 +4,7 @@ All notable changes to https://auth.rastiv.dev are documented here. Versions fol
 [Semantic Versioning](https://semver.org/): patch = fixes, minor = new features or screens,
 major = a change that breaks existing accounts or sign-in flows.
 
-## Unreleased
+## 1.2.0
 
 - Sign-in answers with a standard Server-Timing header (visible in your browser's developer tools, under Timing):
   the steps the server ran (rate limit, Turnstile, user lookup, PBKDF2, session or a two-factor code) and how long
