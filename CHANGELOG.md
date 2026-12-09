@@ -4,7 +4,7 @@ All notable changes to https://auth.rastiv.dev are documented here. Versions fol
 [Semantic Versioning](https://semver.org/): patch = fixes, minor = new features or screens,
 major = a change that breaks existing accounts or sign-in flows.
 
-## Unreleased
+## 1.2.1
 
 - Fix: 1.2.0 could not be deployed. When a Worker is uploaded, Cloudflare runs its global scope without bindings, and
   the live trace wrapped the database binding there; it now reads the binding on first use.
