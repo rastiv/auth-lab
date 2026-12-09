@@ -19,6 +19,9 @@ major = a change that breaks existing accounts or sign-in flows.
   why in red. The second line of every account-page row is a little smaller (12px).
 - Sign-up is traced too ("Account created with password" opens its table): rate limit, bot check, address check,
   breach check and hashing. A taken address takes exactly the same steps, so the trace can't tell whether it was new.
+- Two-factor sign-ins are traced too: the sign-in on hold, the code check (authenticator app, email code or backup
+  code) and the session; a wrong code stops before the session and says so. Turning on an authenticator app is traced
+  as well. Each endpoint now lists the steps it may report, so no other work can slip into a trace.
 - Build setup only, nothing changes on the site: morphico 1.8.0 no longer needs an exception from pnpm's minimum
   release age.
 

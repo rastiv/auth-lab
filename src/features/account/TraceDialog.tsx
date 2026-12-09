@@ -1,10 +1,13 @@
 import {
   Cookie,
   Gauge,
+  Hourglass,
   KeyRound,
+  ListChecks,
   LockKeyhole,
   ShieldAlert,
   ShieldCheck,
+  Smartphone,
   UserSearch,
   type LucideIcon,
 } from 'lucide-react'
@@ -26,10 +29,18 @@ const STEPS: Record<Metric, { icon: LucideIcon; title: string; detail: string }>
   hibp: { icon: ShieldAlert, title: 'Breach check', detail: 'Have I Been Pwned' },
   session: { icon: Cookie, title: 'Session', detail: 'Saved in the database, cookie sent' },
   'two-factor': { icon: KeyRound, title: 'Two-factor code', detail: 'Asked for the second code' },
+  token: { icon: Hourglass, title: 'One-time token', detail: 'In the database' },
+  code: { icon: KeyRound, title: 'Code check', detail: 'Wrong codes are counted' },
 }
 
-/** A step a flow can take: its metric, and its words when they differ from STEPS. */
-type FlowStep = { metric: Metric; title?: string; detail?: string; skipped?: string }
+/** A step a flow can take: its metric, and its icon and words when they differ from STEPS. */
+type FlowStep = {
+  metric: Metric
+  icon?: LucideIcon
+  title?: string
+  detail?: string
+  skipped?: string
+}
 
 // Each flow lists every step its request can take, in order: those that
 // didn't run show too, faint, so the table tells where the request went and
@@ -54,11 +65,51 @@ const PASSWORD_SIGN_UP: FlowStep[] = [
   { metric: 'pbkdf2', title: 'Password hashed', detail: 'PBKDF2, 100,000 rounds, salted' },
 ]
 
+// The second step of a password sign-in, by the code sent.
+const CODE_CHECKS: Record<string, FlowStep> = {
+  app: {
+    metric: 'code',
+    icon: Smartphone,
+    detail: 'From your authenticator app, against its encrypted secret',
+  },
+  'email-code': { metric: 'code', detail: 'Against the emailed code, stored only as a hash' },
+  'backup-code': {
+    metric: 'code',
+    icon: ListChecks,
+    title: 'Backup code check',
+    detail: 'Each code works once, then it is crossed off',
+  },
+}
+
+function twoFactorSignIn(code: FlowStep): FlowStep[] {
+  return [
+    { metric: 'rate-limit' },
+    { metric: 'token', title: 'Sign-in on hold', detail: 'Found by the 2FA cookie, for 10 minutes' },
+    { metric: 'user', detail: 'The account on hold' },
+    code,
+    { metric: 'session' },
+  ]
+}
+
+// Turning on an authenticator app: its first code proves the setup worked.
+const APP_SETUP: FlowStep[] = [
+  { metric: 'rate-limit' },
+  { metric: 'user', detail: 'Your account, from your session' },
+  { ...CODE_CHECKS.app, detail: 'The first code from your app: two-factor turns on' },
+  { metric: 'session', detail: 'A fresh one, as after a sign-in' },
+]
+
 /** The steps the request behind an event could take. */
 function flowOf({ type, method }: AuthEvent): FlowStep[] {
   if (type === 'account_created' && method === 'password') return PASSWORD_SIGN_UP
+  if (type === 'two_factor_enabled' && method === 'app') return APP_SETUP
+  if (type === 'two_factor_failed' && method && CODE_CHECKS[method]) {
+    return twoFactorSignIn(CODE_CHECKS[method])
+  }
   if (type === 'sign_in' || type === 'sign_in_failed') {
     if (method === 'password' || method === 'password+trusted-device') return PASSWORD_SIGN_IN
+    const code = method?.startsWith('password+') && CODE_CHECKS[method.slice('password+'.length)]
+    if (code) return twoFactorSignIn(code)
   }
   return []
 }
@@ -67,6 +118,7 @@ function flowOf({ type, method }: AuthEvent): FlowStep[] {
 function failureOf(event: AuthEvent): string | undefined {
   // An unknown email takes the same steps: the trace can't tell them apart either.
   if (event.type === 'sign_in_failed') return 'Stopped: wrong password or email'
+  if (event.type === 'two_factor_failed') return 'Stopped: wrong code'
   return undefined
 }
 
@@ -131,8 +183,8 @@ export function TraceDialog({
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ metric, title: ownTitle, detail: ownDetail, ran, note }) => {
-              const { icon: Icon } = STEPS[metric]
+            {rows.map(({ metric, icon: ownIcon, title: ownTitle, detail: ownDetail, ran, note }) => {
+              const Icon = ownIcon ?? STEPS[metric].icon
               const stepTitle = ownTitle ?? STEPS[metric].title
               const detail = ownDetail ?? STEPS[metric].detail
               return (

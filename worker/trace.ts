@@ -7,9 +7,9 @@ import type { Metric, TraceStep } from "../shared/trace";
 //
 // Server-Timing is a timing side channel without the network's jitter, so
 // two rules keep it from telling whether an account exists:
-// - Only a fixed set of steps is reported, and they come from code that runs
-//   the same way for every account (e.g. sign-in hashes the password for an
-//   unknown email too).
+// - Only a fixed set of steps is reported, listed for each endpoint, and they
+//   come from code that runs the same way for every account (e.g. sign-in
+//   hashes the password for an unknown email too).
 // - Only steps whose cost doesn't depend on the account get a duration. A
 //   user lookup is reported without one; there is no total either.
 
@@ -22,23 +22,46 @@ const DESCRIPTIONS: Record<Metric, string> = {
   hibp: "Breach check (Have I Been Pwned)",
   session: "New session (D1)",
   "two-factor": "Two-factor code needed",
+  token: "One-time token or pending sign-in (D1)",
+  code: "Two-factor code check (D1)",
 };
 
 /** These cost the same for every account; the rest are reported without a time. */
-const TIMED = new Set<Metric>(["rate-limit", "turnstile", "pbkdf2", "hibp", "session"]);
-
-/**
- * The endpoints that send a trace. Each must report the same steps whether or
- * not the account exists (worker/trace.test.ts checks both ways).
- */
-const TRACED_PATHS = new Set([
-  "/api/auth/sign-in/email",
-  // A taken address is looked up, breach-checked and hashed too; saving a new
-  // user isn't one of the reported steps.
-  "/api/auth/sign-up/email",
+const TIMED = new Set<Metric>([
+  "rate-limit",
+  "turnstile",
+  "pbkdf2",
+  "hibp",
+  "session",
+  "token",
+  "code",
 ]);
 
+// A code sent after a right password: whoever sends one already knows it, so
+// these steps can be timed. The pending sign-in (and an emailed code) are in
+// the verification table, the app's secret and the backup codes in two_factor.
+const TWO_FACTOR_STEPS: Metric[] = ["rate-limit", "token", "user", "code", "session"];
+
+/**
+ * The endpoints that send a trace, each with the steps it may report: any
+ * other work it does is left out. Each must report the same steps whether or
+ * not the account exists (worker/trace.test.ts checks both ways).
+ */
+const TRACED_PATHS = new Map<string, ReadonlySet<Metric>>(
+  Object.entries({
+    "/api/auth/sign-in/email": ["rate-limit", "turnstile", "user", "pbkdf2", "two-factor", "session"],
+    // A taken address is looked up, breach-checked and hashed too; saving a
+    // new user isn't a step it may report.
+    "/api/auth/sign-up/email": ["rate-limit", "turnstile", "user", "hibp", "pbkdf2"],
+    "/api/auth/two-factor/verify-totp": TWO_FACTOR_STEPS,
+    "/api/auth/two-factor/verify-otp": TWO_FACTOR_STEPS,
+    "/api/auth/two-factor/verify-backup-code": TWO_FACTOR_STEPS,
+  } satisfies Record<string, Metric[]>).map(([path, steps]) => [path, new Set(steps)]),
+);
+
 type Trace = {
+  /** The steps this endpoint may report. */
+  allowed: ReadonlySet<Metric>;
   /** Each step's time in ms so far, in the order they first ran. */
   times: Map<Metric, number>;
   /** The steps as the response reports them, once it is ready. */
@@ -50,7 +73,7 @@ const storage = new AsyncLocalStorage<Trace>();
 /** Runs `work` as step `metric` of the current request's trace, if it has one. */
 export async function measure<T>(metric: Metric, work: () => Promise<T>): Promise<T> {
   const trace = storage.getStore();
-  if (!trace) return work();
+  if (!trace?.allowed.has(metric)) return work();
   const start = performance.now();
   try {
     return await work();
@@ -70,9 +93,11 @@ export function finishedTrace() {
 
 /** Runs one request; the traced endpoints answer with a Server-Timing header. */
 export async function withTrace(request: Request, handle: () => Promise<Response>) {
-  if (!TRACED_PATHS.has(new URL(request.url).pathname)) return handle();
+  const allowed = TRACED_PATHS.get(new URL(request.url).pathname);
+  if (!allowed) return handle();
   let finish!: (steps: TraceStep[] | undefined) => void;
   const trace: Trace = {
+    allowed,
     times: new Map(),
     finished: new Promise((resolve) => (finish = resolve)),
   };
@@ -86,20 +111,22 @@ export async function withTrace(request: Request, handle: () => Promise<Response
   // Taken now: work still running in the background (emails, the activity
   // log) never makes it into the trace, however soon it finishes; the
   // activity log waits for this and keeps the same steps.
-  const steps = finalSteps(trace.times, response);
+  const steps = finalSteps(trace, response);
   finish(steps);
   const traced = new Response(response.body, response);
   traced.headers.append("Server-Timing", serverTiming(steps));
   return traced;
 }
 
-function finalSteps(times: Map<Metric, number>, response: Response): TraceStep[] {
+function finalSteps({ allowed, times }: Trace, response: Response): TraceStep[] {
   const cookies = response.headers.getSetCookie();
   const steps = new Map(times);
   // A session counts only if the browser gets it: with two-factor on,
   // Better-Auth makes one and deletes it again, keeping a pending sign-in.
   if (!cookies.some((cookie) => SESSION_COOKIE.test(cookie))) steps.delete("session");
-  if (cookies.some((cookie) => TWO_FACTOR_COOKIE.test(cookie))) steps.set("two-factor", 0);
+  if (allowed.has("two-factor") && cookies.some((cookie) => TWO_FACTOR_COOKIE.test(cookie))) {
+    steps.set("two-factor", 0);
+  }
   return [...steps].map(([metric, ms]) => ({
     metric,
     ms: TIMED.has(metric) ? Math.round(ms * 10) / 10 : null,
@@ -126,6 +153,9 @@ function metricOfSql(sql: string): Metric | undefined {
   if (sql.includes('"rate_limit"')) return "rate-limit";
   if (/^\s*insert into "session"/i.test(sql)) return "session";
   if (/^\s*select\b[\s\S]*\bfrom "(user|account)"/i.test(sql)) return "user";
+  if (sql.includes('"verification"')) return "token";
+  // Not "two_factor_enabled", a column of the user table: the quote ends the name.
+  if (sql.includes('"two_factor"')) return "code";
   return undefined;
 }
 

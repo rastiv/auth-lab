@@ -10,6 +10,8 @@ export type Metric =
   | 'hibp'
   | 'session'
   | 'two-factor'
+  | 'token'
+  | 'code'
 
 /**
  * One step of a finished trace, in the order the steps first ran: its time in

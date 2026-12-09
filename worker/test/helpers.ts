@@ -106,6 +106,34 @@ async function sign(value: string) {
   return btoa(String.fromCharCode(...new Uint8Array(signature)));
 }
 
+/** A cookie a response set (e.g. "two_factor"), ready for the next request's Cookie header. */
+export function cookieOf(response: Response, name: string) {
+  const cookie = response.headers
+    .getSetCookie()
+    .find((line) => line.startsWith(`__Secure-better-auth.${name}=`));
+  return cookie?.split(";")[0];
+}
+
+/** The code an authenticator app shows now (RFC 6238: 30 s, 6 digits, SHA-1). */
+export async function totpCode(base32Secret: string) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const bits = [...base32Secret.replace(/=+$/, "")]
+    .map((char) => alphabet.indexOf(char).toString(2).padStart(5, "0"))
+    .join("");
+  const secret = new Uint8Array(Math.floor(bits.length / 8));
+  for (let i = 0; i < secret.length; i++) secret[i] = parseInt(bits.slice(i * 8, i * 8 + 8), 2);
+
+  const counter = new Uint8Array(8);
+  new DataView(counter.buffer).setBigUint64(0, BigInt(Math.floor(Date.now() / 30_000)));
+  const key = await crypto.subtle.importKey("raw", secret, { name: "HMAC", hash: "SHA-1" }, false, [
+    "sign",
+  ]);
+  const hmac = new Uint8Array(await crypto.subtle.sign("HMAC", key, counter));
+  const offset = hmac[19] & 0xf;
+  const number = new DataView(hmac.buffer).getUint32(offset) & 0x7fffffff;
+  return String(number % 1_000_000).padStart(6, "0");
+}
+
 async function sha1(text: string) {
   const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(text));
   return [...new Uint8Array(digest)]

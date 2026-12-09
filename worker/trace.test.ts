@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthEvent } from "../shared/auth-events";
-import { call, fakeOutside, sessionCookieOf } from "./test/helpers";
+import { call, cookieOf, fakeOutside, sessionCookieOf, totpCode } from "./test/helpers";
 
 const PASSWORD = "a long enough password for tests";
 
@@ -29,12 +29,12 @@ async function verifiedUser(email: string, ip: string) {
 }
 
 /** The trace the activity log kept with a user's event (written after the response). */
-async function loggedTrace(email: string, type: string) {
+async function loggedTrace(email: string, type: string, method?: string) {
   return vi.waitFor(async () => {
     const row = await env.DB.prepare(
-      "select trace from auth_event join user on user.id = auth_event.user_id where user.email = ? and type = ?",
+      "select trace from auth_event join user on user.id = auth_event.user_id where user.email = ? and type = ? and (? is null or method = ?)",
     )
-      .bind(email, type)
+      .bind(email, type, method ?? null, method ?? null)
       .first<{ trace: string | null }>();
     if (!row) throw new Error(`No ${type} event yet`);
     return row.trace === null ? null : JSON.parse(row.trace);
@@ -158,5 +158,94 @@ describe("live trace of a sign-up", () => {
     const response = await signUp("kept@example.test", "203.0.113.32");
     const logged = await loggedTrace("kept@example.test", "account_created");
     expect(logged).toEqual(stepsOf(response).map(([metric, ms]) => ({ metric, ms })));
+  });
+});
+
+describe("live trace of a two-factor sign-in", () => {
+  /** A verified account with an authenticator app turned on: its secret and backup codes. */
+  async function withAuthenticatorApp(email: string, ip: string) {
+    await verifiedUser(email, ip);
+    const signIn = await call("/api/auth/sign-in/email", { body: { email, password: PASSWORD }, ip });
+    const session = sessionCookieOf(signIn);
+    const enable = await call("/api/auth/two-factor/enable", {
+      body: { password: PASSWORD },
+      cookie: session,
+      ip,
+    });
+    const { totpURI, backupCodes } = (await enable.json()) as { totpURI: string; backupCodes: string[] };
+    const secret = new URL(totpURI).searchParams.get("secret") ?? "";
+    // Its first code turns two-factor on.
+    const confirm = await call("/api/auth/two-factor/verify-totp", {
+      body: { code: await totpCode(secret) },
+      cookie: session,
+      ip,
+    });
+    expect(confirm.status).toBe(200);
+    await call("/api/auth/sign-out", { body: {}, cookie: session });
+    return { secret, backupCodes, confirm };
+  }
+
+  /** Signs in with the password: the cookie of the sign-in on hold. */
+  async function pendingSignIn(email: string, ip: string) {
+    const signIn = await call("/api/auth/sign-in/email", { body: { email, password: PASSWORD }, ip });
+    return cookieOf(signIn, "two_factor");
+  }
+
+  const names = (response: Response) => stepsOf(response).map(([name]) => name);
+  const asLogged = (response: Response) => stepsOf(response).map(([metric, ms]) => ({ metric, ms }));
+
+  it("reports the code check, and the session only for a right code", async () => {
+    const email = "app@example.test";
+    const { secret } = await withAuthenticatorApp(email, "203.0.113.40");
+
+    const wrong = await call("/api/auth/two-factor/verify-totp", {
+      body: { code: "000000" },
+      cookie: await pendingSignIn(email, "203.0.113.41"),
+      ip: "203.0.113.42",
+    });
+    expect(wrong.status).toBe(401);
+    expect(names(wrong)).toEqual(["rate-limit", "token", "user", "code"]);
+    expect(await loggedTrace(email, "two_factor_failed", "app")).toEqual(asLogged(wrong));
+
+    const right = await call("/api/auth/two-factor/verify-totp", {
+      body: { code: await totpCode(secret) },
+      cookie: await pendingSignIn(email, "203.0.113.43"),
+      ip: "203.0.113.44",
+    });
+    expect(right.status).toBe(200);
+    expect(names(right)).toEqual(["rate-limit", "token", "user", "code", "session"]);
+    expect(await loggedTrace(email, "sign_in", "password+app")).toEqual(asLogged(right));
+  });
+
+  it("traces a backup code the same way", async () => {
+    const email = "backup@example.test";
+    const { backupCodes } = await withAuthenticatorApp(email, "203.0.113.45");
+    const backup = await call("/api/auth/two-factor/verify-backup-code", {
+      body: { code: backupCodes[0] },
+      cookie: await pendingSignIn(email, "203.0.113.46"),
+      ip: "203.0.113.47",
+    });
+    expect(backup.status).toBe(200);
+    expect(names(backup)).toEqual(["rate-limit", "token", "user", "code", "session"]);
+    expect(await loggedTrace(email, "sign_in", "password+backup-code")).toEqual(asLogged(backup));
+  });
+
+  it("traces turning the app on", async () => {
+    const email = "setup@example.test";
+    const { confirm } = await withAuthenticatorApp(email, "203.0.113.48");
+    expect(await loggedTrace(email, "two_factor_enabled", "app")).toEqual(asLogged(confirm));
+    expect(names(confirm)).toEqual(["rate-limit", "user", "code", "session"]);
+  });
+
+  it("leaves the pending sign-in out of a password sign-in's trace", async () => {
+    const email = "hold@example.test";
+    await withAuthenticatorApp(email, "203.0.113.49");
+    const signIn = await call("/api/auth/sign-in/email", {
+      body: { email, password: PASSWORD },
+      ip: "203.0.113.50",
+    });
+    // Two-factor sign-ins write their pending row to the verification table:
+    // not a step sign-in may report.
+    expect(names(signIn)).toEqual(["rate-limit", "turnstile", "user", "pbkdf2", "two-factor"]);
   });
 });
