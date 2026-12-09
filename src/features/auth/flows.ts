@@ -1,5 +1,7 @@
 import {
+  AppWindow,
   Cookie,
+  Database,
   FileKey,
   Gauge,
   Hourglass,
@@ -9,6 +11,8 @@ import {
   Mail,
   MailCheck,
   ScanSearch,
+  Send,
+  Server,
   ShieldAlert,
   ShieldCheck,
   Smartphone,
@@ -16,17 +20,7 @@ import {
   UserSearch,
   UserX,
 } from 'lucide-react'
-import type { Flow, FlowStep } from '@/ui/FlowDiagram'
-import {
-  BROWSER,
-  DATABASE,
-  HIBP,
-  PHONE,
-  RESEND,
-  SERVER,
-  SIGN_IN_FLOW,
-  TURNSTILE,
-} from '@/ui/request-flows'
+import type { Flow, FlowStep, Lane } from '@/ui/FlowDiagram'
 
 /** The signed-out screens: a form, or the message a form leaves in its place. */
 export type Screen = FormScreen | MessageScreen
@@ -59,6 +53,16 @@ type MessageScreen = keyof typeof MESSAGE_FROM
 export function flowOf(screen: Screen): Flow {
   return FLOWS[screen in MESSAGE_FROM ? MESSAGE_FROM[screen as MessageScreen] : (screen as FormScreen)]
 }
+
+// Who takes part in a flow drawn as a sequence diagram.
+const BROWSER: Lane = { label: 'Browser', icon: AppWindow }
+const SERVER: Lane = { label: 'Server', icon: Server }
+const DATABASE: Lane = { label: 'DB', icon: Database }
+const TURNSTILE: Lane = { label: 'Turnstile', icon: ShieldCheck }
+const HIBP: Lane = { label: 'HIBP', icon: ScanSearch }
+const RESEND: Lane = { label: 'Resend', icon: Send }
+// The authenticator app: it never talks to the server, you read its code.
+const PHONE: Lane = { label: 'Phone', icon: Smartphone }
 
 // The first two steps and the last one of every 2FA method. Better-Auth's
 // sign-in makes a session as usual; with 2FA on, its after-hook deletes it
@@ -93,7 +97,60 @@ const SESSION_REMEMBERED: FlowStep = {
 
 // What the server really does, step by step. Keep in sync with worker/auth.ts.
 const FLOWS: Record<FormScreen, Flow> = {
-  'sign-in': SIGN_IN_FLOW,
+  'sign-in': {
+    title: 'Signing in with a password',
+    subtitle: 'What happens on the server when you press Sign in.',
+    lanes: [BROWSER, SERVER, DATABASE, TURNSTILE],
+    // In Better-Auth's order: rate limit, then the captcha plugin, then the endpoint.
+    steps: [
+      {
+        icon: UserRound,
+        title: 'Email and password',
+        caption: 'Sent to the server over HTTPS, encrypted on the way.',
+        messages: [{ from: BROWSER, to: SERVER, label: 'POST /sign-in/email' }],
+      },
+      {
+        icon: Gauge,
+        title: 'Rate limit',
+        caption: '5 tries a minute from one IP address, counted in the database so every server agrees.',
+        messages: [{ from: SERVER, to: DATABASE, label: 'tries from IP +1' }],
+      },
+      {
+        icon: ShieldCheck,
+        title: 'Bot check',
+        caption: 'Cloudflare Turnstile, usually invisible, stops password guessing by bots.',
+        messages: [
+          { from: SERVER, to: TURNSTILE, label: 'verify token' },
+          { from: TURNSTILE, to: SERVER, label: 'human', reply: true },
+        ],
+      },
+      {
+        icon: LockKeyhole,
+        title: 'Password check',
+        caption: 'Compared with a PBKDF2 hash. Your password itself is never stored.',
+        messages: [
+          { from: SERVER, to: DATABASE, label: 'user by email' },
+          { from: DATABASE, to: SERVER, label: 'hash + salt', reply: true },
+          { from: SERVER, to: SERVER, label: 'PBKDF2 ×100k' },
+        ],
+      },
+      {
+        icon: KeyRound,
+        title: 'Two-factor code, if turned on',
+        caption: 'From your authenticator app or by email. No session until it matches.',
+        messages: [{ from: SERVER, to: BROWSER, label: '2FA needed', reply: true }],
+      },
+      {
+        icon: Cookie,
+        title: 'Session cookie',
+        caption: 'HttpOnly, so scripts on the page can never read it.',
+        messages: [
+          { from: SERVER, to: DATABASE, label: 'new session' },
+          { from: SERVER, to: BROWSER, label: 'Set-Cookie', reply: true },
+        ],
+      },
+    ],
+  },
   'sign-up': {
     title: 'Creating an account',
     subtitle: 'What happens on the server when you press Create account.',

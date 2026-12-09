@@ -1,5 +1,4 @@
 import type { ComponentType } from 'react'
-import type { Metric } from '@shared/trace'
 import styles from './FlowDiagram.module.css'
 
 type Icon = ComponentType<{ size?: number; 'aria-hidden'?: boolean }>
@@ -19,8 +18,6 @@ export type Message = {
   to: Lane
   label: string
   reply?: boolean
-  /** In a live run, the step of the trace this arrow stands for: it shows that step's time. */
-  metric?: Metric
 }
 
 export type FlowStep = {
@@ -29,21 +26,6 @@ export type FlowStep = {
   caption: string
   /** What travels between the lanes in this step (with `Flow.lanes`). */
   messages?: Message[]
-  /**
-   * In a live run, the step ran if the trace has this. Without one it always
-   * runs (e.g. the request itself).
-   */
-  metric?: Metric
-  /** In a live run, the caption when a later step ran but this one didn't. */
-  skipped?: string
-}
-
-/** One real request, to replay in a sequence diagram: what its trace says the server did. */
-export type LiveRun = {
-  /** Each step the trace reports, with its time in ms, or null where it gives none. */
-  steps: ReadonlyMap<Metric, number | null>
-  /** How it ended: the caption of the last step that ran. */
-  outcome?: string
 }
 
 /** The explanation shown next to a form. */
