@@ -27,6 +27,9 @@ major = a change that breaks existing accounts or sign-in flows.
 - Signing in with Google or GitHub is traced too: the state check, the code swapped for a token, GitHub's profile
   request (Google's profile comes inside its signed ID token), the account and the session. It also opens from
   "Account created with ..." and "Sign-in method added: ...".
+- The rest of Recent activity's sign-ins and password events are traced too: the link in the sign-up email,
+  changing the password (PBKDF2 twice: the current one, then the new one), resetting it with an emailed link, and
+  adding a password to a Google, GitHub or magic-link account.
 - Build setup only, nothing changes on the site: morphico 1.8.0 no longer needs an exception from pnpm's minimum
   release age.
 

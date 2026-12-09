@@ -79,6 +79,16 @@ const TRACED_PATHS = new Map<string, ReadonlySet<Metric>>(
     // GitHub reads one; a new account (or a new link) isn't a step.
     "/api/auth/callback/github": OAUTH_STEPS,
     "/api/auth/callback/google": OAUTH_STEPS,
+    // The link from the sign-up email: a signed token, checked without the database.
+    "/api/auth/verify-email": ["rate-limit", "user", "session"],
+    // PBKDF2 twice (the current password, then the new one); other sessions
+    // end and this one is renewed.
+    "/api/auth/change-password": ["rate-limit", "user", "hibp", "pbkdf2", "session"],
+    // Every session ends; signing in again is up to the user.
+    "/api/auth/reset-password": ["rate-limit", "token", "user", "hibp", "pbkdf2"],
+    // Our own route (worker/index.ts): a password for a Google, GitHub or
+    // magic-link account.
+    "/api/set-password": ["user", "hibp", "pbkdf2"],
   } satisfies Record<string, Metric[]>).map(([path, steps]) => [path, new Set(steps)]),
 );
 

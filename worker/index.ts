@@ -21,6 +21,15 @@ const FRESH_SESSION_MS = 24 * 60 * 60 * 1000;
 
 const app = new Hono<{ Bindings: Env }>()
   .basePath("/api")
+  // Some endpoints answer with a trace of what they did (worker/trace.ts).
+  .use(async (c, next) => {
+    const response = await withTrace(c.req.raw, async () => {
+      await next();
+      return c.res;
+    });
+    // Only a traced one is new: setting c.res copies the old one's headers in.
+    if (response !== c.res) c.res = response;
+  })
   .get("/health", (c) => c.json({ status: "ok" }))
   // The session only says whether 2FA is on; the settings UI also shows which method.
   .get("/two-factor-method", async (c) => {
@@ -168,8 +177,7 @@ const app = new Hono<{ Bindings: Env }>()
     const { emailPreview } = await import("./email-preview");
     return emailPreview(c.req.param("name"), c.req.query("format") === "text" ? "text" : "html");
   })
-  // Some endpoints answer with a trace of what they did (worker/trace.ts).
-  .all("/auth/*", (c) => withTrace(c.req.raw, () => auth.handler(c.req.raw)));
+  .all("/auth/*", (c) => auth.handler(c.req.raw));
 
 // Exported for the typed Hono RPC client (`hc<AppType>`) on the frontend.
 export type AppType = typeof app;

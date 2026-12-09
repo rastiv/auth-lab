@@ -127,6 +127,41 @@ function oauth(provider: string): FlowStep[] {
   ]
 }
 
+// The link in the sign-up email: signed, so it needs no lookup of its own.
+const EMAIL_LINK: FlowStep[] = [
+  { metric: 'rate-limit' },
+  { metric: 'user', detail: 'By the email the signed link was sent to, now verified' },
+  { metric: 'session' },
+]
+
+const PASSWORD_CHANGE: FlowStep[] = [
+  { metric: 'rate-limit' },
+  { metric: 'user', detail: 'Your account, from your session' },
+  { metric: 'hibp', detail: 'The new password, against Have I Been Pwned' },
+  {
+    metric: 'pbkdf2',
+    title: 'Password check and new hash',
+    detail: 'PBKDF2 twice: your current password, then the new one',
+  },
+  { metric: 'session', title: 'Sessions', detail: 'Other devices signed out, this one renewed' },
+]
+
+// Every session ends: signing in again comes after.
+const PASSWORD_RESET: FlowStep[] = [
+  { metric: 'rate-limit' },
+  { metric: 'token', title: 'Link check', detail: 'Its token, stored only as a hash, used up' },
+  { metric: 'user', detail: 'The account the link was sent for' },
+  { metric: 'hibp', detail: 'The new password, against Have I Been Pwned' },
+  { metric: 'pbkdf2', title: 'New password hashed', detail: 'PBKDF2, 100,000 rounds, salted' },
+]
+
+// A password for an account made with Google, GitHub or a magic link.
+const PASSWORD_ADDED: FlowStep[] = [
+  { metric: 'user', detail: 'Your account, from your session' },
+  { metric: 'hibp', detail: 'The new password, against Have I Been Pwned' },
+  { metric: 'pbkdf2', title: 'Password hashed', detail: 'PBKDF2, 100,000 rounds, salted' },
+]
+
 // Turning on an authenticator app: its first code proves the setup worked.
 const APP_SETUP: FlowStep[] = [
   { metric: 'rate-limit' },
@@ -136,8 +171,17 @@ const APP_SETUP: FlowStep[] = [
 ]
 
 /** The steps the request behind an event could take. */
-function flowOf({ type, method }: AuthEvent): FlowStep[] {
-  if (type === 'account_created' && method === 'password') return PASSWORD_SIGN_UP
+function flowOf({ type, method, trace }: AuthEvent): FlowStep[] {
+  if (type === 'account_created' && method === 'password') {
+    // A password added within a minute of a magic-link sign-up also counts as
+    // the sign-up; only the sign-up form goes through the rate limit.
+    const signUpForm = trace?.some(({ metric }) => metric === 'rate-limit')
+    return signUpForm ? PASSWORD_SIGN_UP : PASSWORD_ADDED
+  }
+  if (type === 'method_added' && method === 'password') return PASSWORD_ADDED
+  if (type === 'password_changed') return PASSWORD_CHANGE
+  if (type === 'password_reset') return PASSWORD_RESET
+  if (type === 'sign_in' && method === 'email-link') return EMAIL_LINK
   if (type === 'two_factor_enabled' && method === 'app') return APP_SETUP
   if (method === 'magic-link' && (type === 'sign_in' || type === 'account_created')) return MAGIC_LINK
   if (method && OAUTH_NAMES[method]) {

@@ -1,7 +1,14 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthEvent } from "../shared/auth-events";
-import { call, cookieOf, fakeOutside, sessionCookieOf, totpCode } from "./test/helpers";
+import {
+  call,
+  cookieOf,
+  fakeOutside,
+  insertSignedInUser,
+  sessionCookieOf,
+  totpCode,
+} from "./test/helpers";
 import { outside } from "./trace";
 
 const PASSWORD = "a long enough password for tests";
@@ -349,5 +356,96 @@ describe("live trace of a Google or GitHub sign-in", () => {
     const signIn = await viaProvider("google", "203.0.113.62");
     expect(signIn.status).toBe(302);
     expect(names(signIn)).toEqual(["rate-limit", "token", "provider-token", "user", "session"]);
+  });
+});
+
+describe("live trace of email links and password changes", () => {
+  /** Runs `send`, then the link in the email it logged (in tests) that contains `part`. */
+  async function emailedLink(part: string, send: () => Promise<unknown>) {
+    const logged: string[] = [];
+    const log = vi.spyOn(console, "log").mockImplementation((...args) => {
+      logged.push(args.join(" "));
+    });
+    try {
+      await send();
+      return await vi.waitFor(() => {
+        const found = logged
+          .join(" ")
+          .split(/\s+/)
+          .find((word) => word.startsWith("https://") && word.includes(part));
+        if (!found) throw new Error(`No ${part} link yet`);
+        return new URL(found);
+      });
+    } finally {
+      log.mockRestore();
+    }
+  }
+
+  const names = (response: Response) => stepsOf(response).map(([name]) => name);
+  const asLogged = (response: Response) => stepsOf(response).map(([metric, ms]) => ({ metric, ms }));
+
+  it("traces the sign-up email's link: a signed token, no lookup of its own", async () => {
+    const email = "confirm@example.test";
+    const link = await emailedLink("/verify-email?", () =>
+      call("/api/auth/sign-up/email", {
+        body: { name: "", email, password: PASSWORD },
+        ip: "203.0.113.65",
+      }),
+    );
+    const opened = await call(link.pathname + link.search, { ip: "203.0.113.66" });
+    expect(opened.status).toBe(302);
+    expect(names(opened)).toEqual(["rate-limit", "user", "session"]);
+    expect(await loggedTrace(email, "sign_in", "email-link")).toEqual(asLogged(opened));
+  });
+
+  it("traces a password change: PBKDF2 for the old and the new one", async () => {
+    const email = "change@example.test";
+    await verifiedUser(email, "203.0.113.67");
+    const signIn = await call("/api/auth/sign-in/email", {
+      body: { email, password: PASSWORD },
+      ip: "203.0.113.67",
+    });
+    const changed = await call("/api/auth/change-password", {
+      body: {
+        currentPassword: PASSWORD,
+        newPassword: "another long enough password here",
+        revokeOtherSessions: true,
+      },
+      cookie: sessionCookieOf(signIn),
+      ip: "203.0.113.68",
+    });
+    expect(changed.status).toBe(200);
+    expect(names(changed)).toEqual(["rate-limit", "user", "hibp", "pbkdf2", "session"]);
+    expect(await loggedTrace(email, "password_changed")).toEqual(asLogged(changed));
+  });
+
+  it("traces a password reset, which ends every session", async () => {
+    const email = "reset@example.test";
+    await verifiedUser(email, "203.0.113.69");
+    const link = await emailedLink("/reset-password/", () =>
+      call("/api/auth/request-password-reset", { body: { email, redirectTo: "/" }, ip: "203.0.113.70" }),
+    );
+    const token = link.pathname.split("/").pop();
+    const reset = await call("/api/auth/reset-password", {
+      body: { newPassword: "another long enough password here", token },
+      ip: "203.0.113.71",
+    });
+    expect(reset.status).toBe(200);
+    expect(names(reset)).toEqual(["rate-limit", "token", "user", "hibp", "pbkdf2"]);
+    expect(await loggedTrace(email, "password_reset")).toEqual(asLogged(reset));
+  });
+
+  it("traces adding a password to an account without one", async () => {
+    const email = "add@example.test";
+    const cookie = await insertSignedInUser({ id: "add", email });
+    // Made a while ago: a first password within a minute of sign-up counts as the sign-up.
+    await env.DB.prepare("update user set created_at = ? where id = 'add'")
+      .bind(Date.now() - 5 * 60 * 1000)
+      .run();
+    const added = await call("/api/set-password", { cookie, body: { newPassword: PASSWORD } });
+    expect(added.status).toBe(200);
+    // Our own route, outside Better-Auth's rate limit.
+    expect(names(added)).toEqual(["user", "hibp", "pbkdf2"]);
+    expect(await loggedTrace(email, "method_added", "password")).toEqual(asLogged(added));
   });
 });
