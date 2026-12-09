@@ -6,6 +6,10 @@ major = a change that breaks existing accounts or sign-in flows.
 
 ## Unreleased
 
+- Sign-in answers with a standard Server-Timing header (visible in your browser's developer tools, under Timing):
+  the steps the server ran (rate limit, Turnstile, user lookup, PBKDF2, session or a two-factor code) and how long
+  the ones took whose cost does not depend on the account. A wrong password and an unknown email give the same
+  steps, and the user lookup shows no time, so the header never tells whether an account exists.
 - Build setup only, nothing changes on the site: morphico 1.8.0 no longer needs an exception from pnpm's minimum
   release age.
 

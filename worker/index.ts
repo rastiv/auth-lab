@@ -13,6 +13,7 @@ import { passwordAddedEmail, sendEmail } from "./email";
 import { isPasswordPwned } from "./pwned";
 import { deleteStaleRateLimits } from "./rate-limit";
 import { deleteStaleKnownDevices } from "./known-devices";
+import { withTrace } from "./trace";
 import { hasAuthenticatorApp } from "./two-factor";
 
 // Better-Auth's session.freshAge (a day): the same rule as removing a sign-in method.
@@ -166,7 +167,8 @@ const app = new Hono<{ Bindings: Env }>()
     const { emailPreview } = await import("./email-preview");
     return emailPreview(c.req.param("name"), c.req.query("format") === "text" ? "text" : "html");
   })
-  .all("/auth/*", (c) => auth.handler(c.req.raw));
+  // Some endpoints answer with a trace of what they did (worker/trace.ts).
+  .all("/auth/*", (c) => withTrace(c.req.raw, () => auth.handler(c.req.raw)));
 
 // Exported for the typed Hono RPC client (`hc<AppType>`) on the frontend.
 export type AppType = typeof app;

@@ -1,0 +1,162 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+
+// The live trace: what the server did for one request, sent back in the
+// standard Server-Timing header, so the explanation can replay the user's own
+// request (and anyone can see the same numbers in DevTools, under Timing).
+//
+// Server-Timing is a timing side channel without the network's jitter, so
+// two rules keep it from telling whether an account exists:
+// - Only a fixed set of steps is reported, and they come from code that runs
+//   the same way for every account (e.g. sign-in hashes the password for an
+//   unknown email too).
+// - Only steps whose cost doesn't depend on the account get a duration. A
+//   user lookup is reported without one; there is no total either.
+
+/** The steps a trace can report. */
+export type Metric =
+  | "rate-limit"
+  | "turnstile"
+  | "user"
+  | "pbkdf2"
+  | "hibp"
+  | "session"
+  | "two-factor";
+
+/** Shown in DevTools next to each step. No commas or semicolons: they separate entries and fields. */
+const DESCRIPTIONS: Record<Metric, string> = {
+  "rate-limit": "Rate limit (D1)",
+  turnstile: "Bot check (Turnstile)",
+  user: "User lookup in D1 (time not shown)",
+  pbkdf2: "PBKDF2 (CPU)",
+  hibp: "Breach check (Have I Been Pwned)",
+  session: "New session (D1)",
+  "two-factor": "Two-factor code needed",
+};
+
+/** These cost the same for every account; the rest are reported without a time. */
+const TIMED = new Set<Metric>(["rate-limit", "turnstile", "pbkdf2", "hibp", "session"]);
+
+/** The endpoints that send a trace. */
+const TRACED_PATHS = new Set(["/api/auth/sign-in/email"]);
+
+/** Each step's time in ms, in the order they first ran. */
+type Trace = Map<Metric, number>;
+
+const storage = new AsyncLocalStorage<Trace>();
+
+/** Runs `work` as step `metric` of the current request's trace, if it has one. */
+export async function measure<T>(metric: Metric, work: () => Promise<T>): Promise<T> {
+  const trace = storage.getStore();
+  if (!trace) return work();
+  const start = performance.now();
+  try {
+    return await work();
+  } finally {
+    trace.set(metric, (trace.get(metric) ?? 0) + performance.now() - start);
+  }
+}
+
+/** Runs one request; the traced endpoints answer with a Server-Timing header. */
+export async function withTrace(request: Request, handle: () => Promise<Response>) {
+  if (!TRACED_PATHS.has(new URL(request.url).pathname)) return handle();
+  const trace: Trace = new Map();
+  const response = await storage.run(trace, handle);
+  // Taken now: work still running in the background (emails, the activity
+  // log) never makes it into the header, however soon it finishes.
+  const header = serverTiming(trace, response);
+  const traced = new Response(response.body, response);
+  traced.headers.append("Server-Timing", header);
+  return traced;
+}
+
+function serverTiming(trace: Trace, response: Response) {
+  const cookies = response.headers.getSetCookie();
+  const steps = new Map(trace);
+  // A session counts only if the browser gets it: with two-factor on,
+  // Better-Auth makes one and deletes it again, keeping a pending sign-in.
+  if (!cookies.some((cookie) => SESSION_COOKIE.test(cookie))) steps.delete("session");
+  if (cookies.some((cookie) => TWO_FACTOR_COOKIE.test(cookie))) steps.set("two-factor", 0);
+  return [...steps]
+    .map(([metric, ms]) => {
+      const timing = TIMED.has(metric) ? `;dur=${ms.toFixed(1)}` : "";
+      return `${metric};desc="${DESCRIPTIONS[metric]}"${timing}`;
+    })
+    .join(", ");
+}
+
+// Set with a value (deleting a cookie sets it empty), with or without the
+// __Secure- prefix of https.
+const SESSION_COOKIE = /^(?:__Secure-)?better-auth\.session_token=[^;]/;
+const TWO_FACTOR_COOKIE = /^(?:__Secure-)?better-auth\.two_factor=[^;]/;
+
+// --- The database: every query, sorted by the table it reads or writes ---
+
+function metricOfSql(sql: string): Metric | undefined {
+  if (sql.includes('"rate_limit"')) return "rate-limit";
+  if (/^\s*insert into "session"/i.test(sql)) return "session";
+  if (/^\s*select\b[\s\S]*\bfrom "(user|account)"/i.test(sql)) return "user";
+  return undefined;
+}
+
+const RUNS = new Set<PropertyKey>(["first", "run", "all", "raw"]);
+/** The real statement behind a traced one: D1's batch() takes only real ones. */
+const UNTRACED = new WeakMap<D1PreparedStatement, D1PreparedStatement>();
+
+/** The D1 binding, timing the queries a trace reports. */
+export function traceD1(database: D1Database): D1Database {
+  return new Proxy(database, {
+    get(target, property) {
+      if (property === "prepare") {
+        return (sql: string) => {
+          const statement = target.prepare(sql);
+          const metric = metricOfSql(sql);
+          return metric ? traceStatement(statement, metric) : statement;
+        };
+      }
+      if (property === "batch") {
+        return (statements: D1PreparedStatement[]) =>
+          target.batch(statements.map((statement) => UNTRACED.get(statement) ?? statement));
+      }
+      const value: unknown = Reflect.get(target, property, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+}
+
+function traceStatement(statement: D1PreparedStatement, metric: Metric): D1PreparedStatement {
+  const traced = new Proxy(statement, {
+    get(target, property) {
+      if (property === "bind") {
+        return (...values: unknown[]) => traceStatement(target.bind(...values), metric);
+      }
+      const value: unknown = Reflect.get(target, property, target);
+      if (typeof value !== "function") return value;
+      if (RUNS.has(property)) {
+        return (...args: unknown[]) => measure(metric, () => value.apply(target, args));
+      }
+      return value.bind(target);
+    },
+  });
+  UNTRACED.set(traced, statement);
+  return traced;
+}
+
+// --- Services on the internet, by host ---
+
+// Resend is left out on purpose: most emails go in the background, and the
+// password reset one only to addresses that have an account. An email sent
+// while the user waits (the magic link) is measured where it's sent.
+const HOSTS: Record<string, Metric> = {
+  "challenges.cloudflare.com": "turnstile",
+  "api.pwnedpasswords.com": "hibp",
+};
+
+// Better-Auth's captcha and breach-check plugins call the global fetch and
+// take no other, so it is wrapped once here. Outside a trace it only passes
+// the call on.
+const untracedFetch = globalThis.fetch;
+globalThis.fetch = (input, init) => {
+  const url = input instanceof Request ? input.url : String(input);
+  const metric = HOSTS[new URL(url).host];
+  return metric ? measure(metric, () => untracedFetch(input, init)) : untracedFetch(input, init);
+};
