@@ -3,8 +3,10 @@ import {
   Gauge,
   Hourglass,
   KeyRound,
+  Link2,
   ListChecks,
   LockKeyhole,
+  Repeat,
   ShieldAlert,
   ShieldCheck,
   Smartphone,
@@ -31,6 +33,8 @@ const STEPS: Record<Metric, { icon: LucideIcon; title: string; detail: string }>
   'two-factor': { icon: KeyRound, title: 'Two-factor code', detail: 'Asked for the second code' },
   token: { icon: Hourglass, title: 'One-time token', detail: 'In the database' },
   code: { icon: KeyRound, title: 'Code check', detail: 'Wrong codes are counted' },
+  'provider-token': { icon: Repeat, title: 'Code exchange', detail: 'Its one-time code, swapped for a token' },
+  'provider-profile': { icon: UserSearch, title: 'Profile', detail: 'Name and verified email' },
 }
 
 /** A step a flow can take: its metric, and its icon and words when they differ from STEPS. */
@@ -99,6 +103,30 @@ const MAGIC_LINK: FlowStep[] = [
   { metric: 'session' },
 ]
 
+// Back from Google or GitHub. Google's profile comes inside its signed ID
+// token, so only GitHub has a profile request of its own.
+const OAUTH_NAMES: Record<string, string> = { google: 'Google', github: 'GitHub' }
+
+function oauth(provider: string): FlowStep[] {
+  const name = OAUTH_NAMES[provider]
+  return [
+    { metric: 'rate-limit' },
+    { metric: 'token', icon: Link2, title: 'State check', detail: 'Proves the sign-in began on this site' },
+    {
+      metric: 'provider-token',
+      detail:
+        provider === 'google'
+          ? 'Google swaps the code for a token and a signed ID token with your profile'
+          : `${name} swaps the code for a token`,
+    },
+    ...(provider === 'github'
+      ? [{ metric: 'provider-profile' as const, detail: 'Name and verified email, from GitHub' }]
+      : []),
+    { metric: 'user', detail: `By your ${name} account or email, or a new account` },
+    { metric: 'session' },
+  ]
+}
+
 // Turning on an authenticator app: its first code proves the setup worked.
 const APP_SETUP: FlowStep[] = [
   { metric: 'rate-limit' },
@@ -112,6 +140,9 @@ function flowOf({ type, method }: AuthEvent): FlowStep[] {
   if (type === 'account_created' && method === 'password') return PASSWORD_SIGN_UP
   if (type === 'two_factor_enabled' && method === 'app') return APP_SETUP
   if (method === 'magic-link' && (type === 'sign_in' || type === 'account_created')) return MAGIC_LINK
+  if (method && OAUTH_NAMES[method]) {
+    if (type === 'sign_in' || type === 'account_created' || type === 'method_added') return oauth(method)
+  }
   if (type === 'two_factor_failed' && method && CODE_CHECKS[method]) {
     return twoFactorSignIn(CODE_CHECKS[method])
   }

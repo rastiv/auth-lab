@@ -24,6 +24,9 @@ major = a change that breaks existing accounts or sign-in flows.
   as well. Each endpoint now lists the steps it may report, so no other work can slip into a trace.
 - Opening a magic link is traced too: the link check (its token, stored only as a hash), the account and the session.
   The link answers with a redirect, so only the activity log shows it; a new and a known address take the same steps.
+- Signing in with Google or GitHub is traced too: the state check, the code swapped for a token, GitHub's profile
+  request (Google's profile comes inside its signed ID token), the account and the session. It also opens from
+  "Account created with ..." and "Sign-in method added: ...".
 - Build setup only, nothing changes on the site: morphico 1.8.0 no longer needs an exception from pnpm's minimum
   release age.
 

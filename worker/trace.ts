@@ -24,6 +24,8 @@ const DESCRIPTIONS: Record<Metric, string> = {
   "two-factor": "Two-factor code needed",
   token: "One-time token or pending sign-in (D1)",
   code: "Two-factor code check (D1)",
+  "provider-token": "Code swapped for a token (Google or GitHub)",
+  "provider-profile": "Profile and email (GitHub)",
 };
 
 /** These cost the same for every account; the rest are reported without a time. */
@@ -35,12 +37,25 @@ const TIMED = new Set<Metric>([
   "session",
   "token",
   "code",
+  "provider-token",
+  "provider-profile",
 ]);
 
 // A code sent after a right password: whoever sends one already knows it, so
 // these steps can be timed. The pending sign-in (and an emailed code) are in
 // the verification table, the app's secret and the backup codes in two_factor.
 const TWO_FACTOR_STEPS: Metric[] = ["rate-limit", "token", "user", "code", "session"];
+
+// The provider's answer: the state (in the verification table) proves the
+// sign-in began here, then its code is swapped for a token and a profile.
+const OAUTH_STEPS: Metric[] = [
+  "rate-limit",
+  "token",
+  "provider-token",
+  "provider-profile",
+  "user",
+  "session",
+];
 
 /**
  * The endpoints that send a trace, each with the steps it may report: any
@@ -60,6 +75,10 @@ const TRACED_PATHS = new Map<string, ReadonlySet<Metric>>(
     // keeps the trace. A new address gets an account first; saving it isn't
     // a step this may report.
     "/api/auth/magic-link/verify": ["rate-limit", "token", "user", "session"],
+    // Also redirects. Google's profile comes inside its ID token, so only
+    // GitHub reads one; a new account (or a new link) isn't a step.
+    "/api/auth/callback/github": OAUTH_STEPS,
+    "/api/auth/callback/google": OAUTH_STEPS,
   } satisfies Record<string, Metric[]>).map(([path, steps]) => [path, new Set(steps)]),
 );
 
@@ -214,6 +233,9 @@ function traceStatement(statement: D1PreparedStatement, metric: Metric): D1Prepa
 const HOSTS: Record<string, Metric> = {
   "challenges.cloudflare.com": "turnstile",
   "api.pwnedpasswords.com": "hibp",
+  "github.com": "provider-token",
+  "api.github.com": "provider-profile",
+  "oauth2.googleapis.com": "provider-token",
 };
 
 /**

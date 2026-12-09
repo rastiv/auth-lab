@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthEvent } from "../shared/auth-events";
 import { call, cookieOf, fakeOutside, sessionCookieOf, totpCode } from "./test/helpers";
+import { outside } from "./trace";
 
 const PASSWORD = "a long enough password for tests";
 
@@ -283,5 +284,70 @@ describe("live trace of a two-factor sign-in", () => {
     // Two-factor sign-ins write their pending row to the verification table:
     // not a step sign-in may report.
     expect(names(signIn)).toEqual(["rate-limit", "turnstile", "user", "pbkdf2", "two-factor"]);
+  });
+});
+
+describe("live trace of a Google or GitHub sign-in", () => {
+  const PROFILE = { id: 4242, sub: "4242", email: "octo@example.test", name: "Octo" };
+
+  /** An unsigned JWT: Better-Auth only decodes the ID token it got from Google itself. */
+  const idToken = () => {
+    const part = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, "");
+    const claims = { ...PROFILE, email_verified: true, iss: "https://accounts.google.com" };
+    return `${part({ alg: "none" })}.${part(claims)}.x`;
+  };
+
+  // Google and GitHub, as far as Better-Auth asks them.
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(outside, "fetch").mockImplementation(async (input) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.startsWith("https://github.com/login/oauth/access_token")) {
+        return Response.json({ access_token: "gho_test", token_type: "bearer" });
+      }
+      if (url === "https://api.github.com/user") return Response.json(PROFILE);
+      if (url === "https://api.github.com/user/emails") {
+        return Response.json([{ email: PROFILE.email, primary: true, verified: true }]);
+      }
+      if (url === "https://oauth2.googleapis.com/token") {
+        return Response.json({ access_token: "ya29.test", token_type: "Bearer", id_token: idToken() });
+      }
+      throw new Error(`Unexpected request in a test: ${url}`);
+    });
+  });
+
+  /** Starts a sign-in with the provider, then comes back to the callback as it would. */
+  async function viaProvider(provider: "google" | "github", ip: string) {
+    const start = await call("/api/auth/sign-in/social", { body: { provider, callbackURL: "/" }, ip });
+    const { url } = (await start.json()) as { url: string };
+    const state = new URL(url).searchParams.get("state") ?? "";
+    const cookie = start.headers.getSetCookie().map((line) => line.split(";")[0]).join("; ");
+    return call(`/api/auth/callback/${provider}?code=test-code&state=${state}`, { cookie, ip });
+  }
+
+  const names = (response: Response) => stepsOf(response).map(([name]) => name);
+
+  it("looks the same for a new and an existing GitHub account", async () => {
+    const asNew = await viaProvider("github", "203.0.113.60");
+    const asKnown = await viaProvider("github", "203.0.113.61");
+
+    expect(asNew.status).toBe(302);
+    expect(names(asNew)).toEqual([
+      "rate-limit",
+      "token",
+      "provider-token",
+      "provider-profile",
+      "user",
+      "session",
+    ]);
+    expect(names(asKnown)).toEqual(names(asNew));
+    const asLogged = stepsOf(asNew).map(([metric, ms]) => ({ metric, ms }));
+    expect(await loggedTrace(PROFILE.email, "account_created", "github")).toEqual(asLogged);
+  });
+
+  it("has no profile request for Google: the ID token holds it", async () => {
+    const signIn = await viaProvider("google", "203.0.113.62");
+    expect(signIn.status).toBe(302);
+    expect(names(signIn)).toEqual(["rate-limit", "token", "provider-token", "user", "session"]);
   });
 });

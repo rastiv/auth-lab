@@ -12,6 +12,8 @@ export type Metric =
   | 'two-factor'
   | 'token'
   | 'code'
+  | 'provider-token'
+  | 'provider-profile'
 
 /**
  * One step of a finished trace, in the order the steps first ran: its time in
