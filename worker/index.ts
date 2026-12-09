@@ -125,6 +125,7 @@ const app = new Hono<{ Bindings: Env }>()
         city: authEvent.city,
         country: authEvent.country,
         network: authEvent.network,
+        trace: authEvent.trace,
         createdAt: authEvent.createdAt,
       })
       .from(authEvent)

@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { call, fakeOutside } from "./test/helpers";
+import type { AuthEvent } from "../shared/auth-events";
+import { call, fakeOutside, sessionCookieOf } from "./test/helpers";
 
 const PASSWORD = "a long enough password for tests";
 
@@ -97,6 +98,26 @@ describe("live trace of a sign-in", () => {
       stepsOf(response).map(([metric, ms]) => ({ metric, ms }));
     expect(await loggedTrace("log@example.test", "sign_in_failed")).toEqual(asLogged(failed));
     expect(await loggedTrace("log@example.test", "sign_in")).toEqual(asLogged(signIn));
+  });
+
+  it("comes back from /api/activity with the event", async () => {
+    await verifiedUser("api@example.test", "203.0.113.27");
+    const signIn = await call("/api/auth/sign-in/email", {
+      body: { email: "api@example.test", password: PASSWORD },
+      ip: "203.0.113.27",
+    });
+    await loggedTrace("api@example.test", "sign_in");
+
+    const activity = await call("/api/activity", { cookie: sessionCookieOf(signIn) });
+    const events = (await activity.json()) as AuthEvent[];
+    const event = events.find(({ type }) => type === "sign_in");
+    expect(event?.trace?.map(({ metric }) => metric)).toEqual([
+      "rate-limit",
+      "user",
+      "pbkdf2",
+      "session",
+    ]);
+    expect(events.find(({ type }) => type === "account_created")?.trace).toBeNull();
   });
 
   it("leaves events of other requests without one", async () => {

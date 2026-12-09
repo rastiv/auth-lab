@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import type { Metric, TraceStep } from "../shared/trace";
 
 // The live trace: what the server did for one request, sent back in the
 // standard Server-Timing header, so the explanation can replay the user's own
@@ -11,16 +12,6 @@ import { AsyncLocalStorage } from "node:async_hooks";
 //   unknown email too).
 // - Only steps whose cost doesn't depend on the account get a duration. A
 //   user lookup is reported without one; there is no total either.
-
-/** The steps a trace can report. */
-export type Metric =
-  | "rate-limit"
-  | "turnstile"
-  | "user"
-  | "pbkdf2"
-  | "hibp"
-  | "session"
-  | "two-factor";
 
 /** Shown in DevTools next to each step. No commas or semicolons: they separate entries and fields. */
 const DESCRIPTIONS: Record<Metric, string> = {
@@ -38,9 +29,6 @@ const TIMED = new Set<Metric>(["rate-limit", "turnstile", "pbkdf2", "hibp", "ses
 
 /** The endpoints that send a trace. */
 const TRACED_PATHS = new Set(["/api/auth/sign-in/email"]);
-
-/** One step of a finished trace: its time in ms, or null where none is given. */
-export type TraceStep = { metric: Metric; ms: number | null };
 
 type Trace = {
   /** Each step's time in ms so far, in the order they first ran. */
