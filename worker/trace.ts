@@ -197,10 +197,16 @@ const RUNS = new Set<PropertyKey>(["first", "run", "all", "raw"]);
 /** The real statement behind a traced one: D1's batch() takes only real ones. */
 const UNTRACED = new WeakMap<D1PreparedStatement, D1PreparedStatement>();
 
-/** The D1 binding, timing the queries a trace reports. */
-export function traceD1(database: D1Database): D1Database {
-  return new Proxy(database, {
-    get(target, property) {
+/**
+ * The D1 binding, timing the queries a trace reports. Takes the binding
+ * through a function, read on first use: when a Worker is uploaded,
+ * Cloudflare runs its global scope without bindings (env.DB is undefined
+ * then), and a Proxy needs an object to wrap.
+ */
+export function traceD1(binding: () => D1Database): D1Database {
+  return new Proxy({} as D1Database, {
+    get(_, property) {
+      const target = binding();
       if (property === "prepare") {
         return (sql: string) => {
           const statement = target.prepare(sql);
