@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { drizzle } from "drizzle-orm/d1";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthEvent } from "../shared/auth-events";
 import {
@@ -9,7 +10,7 @@ import {
   sessionCookieOf,
   totpCode,
 } from "./test/helpers";
-import { outside } from "./trace";
+import { outside, traceD1 } from "./trace";
 
 const PASSWORD = "a long enough password for tests";
 
@@ -447,5 +448,13 @@ describe("live trace of email links and password changes", () => {
     // Our own route, outside Better-Auth's rate limit.
     expect(names(added)).toEqual(["user", "hibp", "pbkdf2"]);
     expect(await loggedTrace(email, "method_added", "password")).toEqual(asLogged(added));
+  });
+});
+
+describe("the traced D1 binding", () => {
+  it("can be made without the binding, as when Cloudflare checks an upload", () => {
+    // Uploading runs the global scope with no bindings: env.DB is undefined.
+    const missing = () => undefined as unknown as D1Database;
+    expect(() => drizzle(traceD1(missing))).not.toThrow();
   });
 });
