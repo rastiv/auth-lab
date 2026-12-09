@@ -7,6 +7,8 @@
 	"name": "auth-lab",
 	"main": "worker/index.ts",
 	"compatibility_date": "2026-11-10",
+	// AsyncLocalStorage only (not all of Node): each request keeps its own trace (worker/trace.ts).
+	"compatibility_flags": ["nodejs_als"],
 	// Serve only on the custom domain: auth (BETTER_AUTH_URL, cookies, OAuth
 	// callbacks) is tied to a single origin.
 	"routes": [{ "pattern": "auth.rastiv.dev", "custom_domain": true }],

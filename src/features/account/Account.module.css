@@ -131,14 +131,74 @@
   line-height: 1.35;
 }
 
+/* Block: in an activity row they are spans (the row can be a button). */
 .rowTitle {
+  display: block;
   font-size: 0.875rem;
   font-weight: 600;
 }
 
 .rowMeta {
+  display: block;
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
+}
+
+/* An activity row with a trace: the whole row opens it. Its hover
+   background fills the box from edge to edge (over the box's padding). */
+.rowButton {
+  width: calc(100% + 2rem);
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+
+.rowButton:hover {
+  background: var(--color-surface-muted);
+}
+
+/* At the top and bottom of the box, the box's own corners (inside its border). */
+.item:first-child > .rowButton {
+  border-top-left-radius: calc(var(--radius-lg) - 1px);
+  border-top-right-radius: calc(var(--radius-lg) - 1px);
+}
+
+.item:last-child > .rowButton {
+  border-bottom-left-radius: calc(var(--radius-lg) - 1px);
+  border-bottom-right-radius: calc(var(--radius-lg) - 1px);
+}
+
+.rowButton:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.rowHint {
+  display: flex;
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+/* For screen readers only. */
+.hiddenText {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.rowButton:hover .rowHint,
+.rowButton:focus-visible .rowHint {
+  color: var(--color-primary);
 }
 
 .rowActions {

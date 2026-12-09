@@ -1,5 +1,7 @@
 // The security log a user sees under "Recent activity".
 
+import type { TraceStep } from './trace'
+
 /** Older events are deleted by a daily cron job. */
 export const AUTH_EVENT_RETENTION_DAYS = 90
 
@@ -59,5 +61,7 @@ export type AuthEvent = {
   city: string | null
   country: string | null
   network: string | null
+  /** What the server did for the request, step by step; null if it kept no trace. */
+  trace: TraceStep[] | null
   createdAt: string
 }

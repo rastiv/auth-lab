@@ -13,6 +13,7 @@ import { passwordAddedEmail, sendEmail } from "./email";
 import { isPasswordPwned } from "./pwned";
 import { deleteStaleRateLimits } from "./rate-limit";
 import { deleteStaleKnownDevices } from "./known-devices";
+import { withTrace } from "./trace";
 import { hasAuthenticatorApp } from "./two-factor";
 
 // Better-Auth's session.freshAge (a day): the same rule as removing a sign-in method.
@@ -20,6 +21,15 @@ const FRESH_SESSION_MS = 24 * 60 * 60 * 1000;
 
 const app = new Hono<{ Bindings: Env }>()
   .basePath("/api")
+  // Some endpoints answer with a trace of what they did (worker/trace.ts).
+  .use(async (c, next) => {
+    const response = await withTrace(c.req.raw, async () => {
+      await next();
+      return c.res;
+    });
+    // Only a traced one is new: setting c.res copies the old one's headers in.
+    if (response !== c.res) c.res = response;
+  })
   .get("/health", (c) => c.json({ status: "ok" }))
   // The session only says whether 2FA is on; the settings UI also shows which method.
   .get("/two-factor-method", async (c) => {
@@ -124,6 +134,7 @@ const app = new Hono<{ Bindings: Env }>()
         city: authEvent.city,
         country: authEvent.country,
         network: authEvent.network,
+        trace: authEvent.trace,
         createdAt: authEvent.createdAt,
       })
       .from(authEvent)

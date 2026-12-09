@@ -1,5 +1,7 @@
 import { env } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
+import { traceD1 } from "../trace";
 import * as schema from "./schema";
 
-export const db = drizzle(env.DB, { schema });
+// Better-Auth's queries go through here too: the live trace times some of them.
+export const db = drizzle(traceD1(env.DB), { schema });

@@ -21,6 +21,7 @@ import {
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "../shared/password-policy";
 import { userFields } from "../shared/user-fields";
 import { hashPassword, verifyPassword } from "./password";
+import { measure } from "./trace";
 import { hasAuthenticatorApp } from "./two-factor";
 
 // If someone else changed the password, this is how the owner finds out.
@@ -39,7 +40,12 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
-    password: { hash: hashPassword, verify: verifyPassword },
+    password: {
+      // Timed for the live trace. Sign-in with an unknown email hashes too,
+      // so this step looks the same whether or not the account exists.
+      hash: (password) => measure("pbkdf2", () => hashPassword(password)),
+      verify: (data) => measure("pbkdf2", () => verifyPassword(data)),
+    },
     // Checked when a password is chosen (sign-up, reset, change), not at
     // sign-in, so older accounts with shorter passwords still get in.
     minPasswordLength: PASSWORD_MIN_LENGTH,

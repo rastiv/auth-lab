@@ -1,4 +1,5 @@
 import {
+  ChevronRight,
   LogIn,
   LogOut,
   Monitor,
@@ -19,6 +20,7 @@ import { Button, LinkButton } from '@/ui/Button'
 import { Alert } from '@/ui/Misc'
 import styles from './Account.module.css'
 import { Section } from './Section'
+import { TraceDialog } from './TraceDialog'
 
 function describeEvent({ type, method }: AuthEvent): string {
   const via = method ? (METHOD_LABELS[method] ?? method) : ''
@@ -96,6 +98,8 @@ export function SecurityActivity() {
   const [error, setError] = useState<string>()
   const [version, setVersion] = useState(0)
   const [allEvents, setAllEvents] = useState(false)
+  // The event whose trace is open in a dialog.
+  const [opened, setOpened] = useState<AuthEvent>()
 
   // Loaded together: signing a device out also adds to the activity.
   useEffect(() => {
@@ -227,16 +231,17 @@ export function SecurityActivity() {
               const where = [event.device, place].filter(Boolean).join(' · ')
               const failed = event.type === 'sign_in_failed' || event.type === 'two_factor_failed'
               const Icon = eventIcon(event)
-              return (
-                <li key={event.id} className={`${styles.item} ${styles.row}`}>
+              // Spans, not paragraphs: a row with a trace is a button.
+              const content = (
+                <>
                   <span className={`${styles.rowIcon} ${failed ? styles.danger : ''}`}>
                     <Icon size={18} aria-hidden />
                   </span>
-                  <div className={styles.rowText}>
-                    <p className={`${styles.rowTitle} ${failed ? styles.danger : ''}`}>
+                  <span className={styles.rowText}>
+                    <span className={`${styles.rowTitle} ${failed ? styles.danger : ''}`}>
                       {describeEvent(event)}
-                    </p>
-                    <p className={styles.rowMeta} title={event.network ?? undefined}>
+                    </span>
+                    <span className={styles.rowMeta} title={event.network ?? undefined}>
                       {where && `${where} · `}
                       <time
                         dateTime={event.createdAt}
@@ -244,14 +249,50 @@ export function SecurityActivity() {
                       >
                         {timeAgo(event.createdAt)}
                       </time>
-                    </p>
-                  </div>
+                    </span>
+                  </span>
+                </>
+              )
+              return (
+                <li key={event.id} className={styles.item}>
+                  {event.trace ? (
+                    <button
+                      type="button"
+                      className={`${styles.row} ${styles.rowButton}`}
+                      aria-haspopup="dialog"
+                      onClick={() => setOpened(event)}
+                    >
+                      {content}
+                      <span className={styles.rowHint}>
+                        {/* Read out with the row: what pressing it shows. */}
+                        <span className={styles.hiddenText}>What the server did</span>
+                        <ChevronRight size={16} aria-hidden />
+                      </span>
+                    </button>
+                  ) : (
+                    <div className={styles.row}>{content}</div>
+                  )}
                 </li>
               )
             })}
           </ul>
         )}
       </Section>
+
+      {opened?.trace && (
+        <TraceDialog
+          event={{ ...opened, trace: opened.trace }}
+          title={describeEvent(opened)}
+          meta={[
+            opened.device,
+            [opened.city, opened.country].filter(Boolean).join(', '),
+            new Date(opened.createdAt).toLocaleString(),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          onClose={() => setOpened(undefined)}
+        />
+      )}
     </>
   )
 }

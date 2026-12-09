@@ -6,6 +6,30 @@ major = a change that breaks existing accounts or sign-in flows.
 
 ## Unreleased
 
+- Sign-in answers with a standard Server-Timing header (visible in your browser's developer tools, under Timing):
+  the steps the server ran (rate limit, Turnstile, user lookup, PBKDF2, session or a two-factor code) and how long
+  the ones took whose cost does not depend on the account. A wrong password and an unknown email give the same
+  steps, and the user lookup shows no time, so the header never tells whether an account exists.
+- The activity log keeps that trace with each sign-in event (new `trace` column in `auth_event`, migration 0005), so
+  it can be shown later from "Recent activity". Older events have none. `/api/activity` returns it with each event;
+  the trace's step names are shared by the server and the page (`shared/trace.ts`).
+- In "Recent activity", a password sign-in (or a failed one) is a row you can open (an arrow, a light background on
+  hover). It shows a table of what the server did for that request, step by step, with the real times. Steps that
+  never ran show faint (skipped or not reached), the account lookup's time stays hidden, and a failed sign-in says
+  why in red. The second line of every account-page row is a little smaller (12px).
+- Sign-up is traced too ("Account created with password" opens its table): rate limit, bot check, address check,
+  breach check and hashing. A taken address takes exactly the same steps, so the trace can't tell whether it was new.
+- Two-factor sign-ins are traced too: the sign-in on hold, the code check (authenticator app, email code or backup
+  code) and the session; a wrong code stops before the session and says so. Turning on an authenticator app is traced
+  as well. Each endpoint now lists the steps it may report, so no other work can slip into a trace.
+- Opening a magic link is traced too: the link check (its token, stored only as a hash), the account and the session.
+  The link answers with a redirect, so only the activity log shows it; a new and a known address take the same steps.
+- Signing in with Google or GitHub is traced too: the state check, the code swapped for a token, GitHub's profile
+  request (Google's profile comes inside its signed ID token), the account and the session. It also opens from
+  "Account created with ..." and "Sign-in method added: ...".
+- The rest of Recent activity's sign-ins and password events are traced too: the link in the sign-up email,
+  changing the password (PBKDF2 twice: the current one, then the new one), resetting it with an emailed link, and
+  adding a password to a Google, GitHub or magic-link account.
 - Build setup only, nothing changes on the site: morphico 1.8.0 no longer needs an exception from pnpm's minimum
   release age.
 

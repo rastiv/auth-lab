@@ -36,6 +36,13 @@
       "when": 1796501452127,
       "tag": "0004_rate_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796844961862,
+      "tag": "0005_auth_event_trace",
+      "breakpoints": true
     }
   ]
 }
