@@ -27,8 +27,16 @@ const DESCRIPTIONS: Record<Metric, string> = {
 /** These cost the same for every account; the rest are reported without a time. */
 const TIMED = new Set<Metric>(["rate-limit", "turnstile", "pbkdf2", "hibp", "session"]);
 
-/** The endpoints that send a trace. */
-const TRACED_PATHS = new Set(["/api/auth/sign-in/email"]);
+/**
+ * The endpoints that send a trace. Each must report the same steps whether or
+ * not the account exists (worker/trace.test.ts checks both ways).
+ */
+const TRACED_PATHS = new Set([
+  "/api/auth/sign-in/email",
+  // A taken address is looked up, breach-checked and hashed too; saving a new
+  // user isn't one of the reported steps.
+  "/api/auth/sign-up/email",
+]);
 
 type Trace = {
   /** Each step's time in ms so far, in the order they first ran. */

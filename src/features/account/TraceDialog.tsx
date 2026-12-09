@@ -28,18 +28,38 @@ const STEPS: Record<Metric, { icon: LucideIcon; title: string; detail: string }>
   'two-factor': { icon: KeyRound, title: 'Two-factor code', detail: 'Asked for the second code' },
 }
 
-/** Why a step that a later one followed never ran. */
-const SKIPPED: Partial<Record<Metric, string>> = {
-  'two-factor': 'Skipped: two-factor authentication is off',
-}
+/** A step a flow can take: its metric, and its words when they differ from STEPS. */
+type FlowStep = { metric: Metric; title?: string; detail?: string; skipped?: string }
 
-// Every step a password sign-in can take, in order: those that didn't run
-// show too, faint, so the table tells where the request went and where not.
-const PASSWORD_SIGN_IN: Metric[] = ['rate-limit', 'turnstile', 'user', 'pbkdf2', 'two-factor', 'session']
+// Each flow lists every step its request can take, in order: those that
+// didn't run show too, faint, so the table tells where the request went and
+// where not. Keep in sync with what worker/trace.ts reports for each path.
+
+const PASSWORD_SIGN_IN: FlowStep[] = [
+  { metric: 'rate-limit' },
+  { metric: 'turnstile' },
+  { metric: 'user' },
+  { metric: 'pbkdf2' },
+  { metric: 'two-factor', skipped: 'Skipped: two-factor authentication is off' },
+  { metric: 'session' },
+]
+
+// A taken address takes the same steps (its owner gets an email instead of a
+// link), so the account itself being saved is never reported.
+const PASSWORD_SIGN_UP: FlowStep[] = [
+  { metric: 'rate-limit' },
+  { metric: 'turnstile' },
+  { metric: 'user', title: 'Address check', detail: 'Taken or not, the answer is the same' },
+  { metric: 'hibp' },
+  { metric: 'pbkdf2', title: 'Password hashed', detail: 'PBKDF2, 100,000 rounds, salted' },
+]
 
 /** The steps the request behind an event could take. */
-function possibleSteps(event: AuthEvent): Metric[] {
-  if (event.method?.startsWith('password')) return PASSWORD_SIGN_IN
+function flowOf({ type, method }: AuthEvent): FlowStep[] {
+  if (type === 'account_created' && method === 'password') return PASSWORD_SIGN_UP
+  if (type === 'sign_in' || type === 'sign_in_failed') {
+    if (method === 'password' || method === 'password+trusted-device') return PASSWORD_SIGN_IN
+  }
   return []
 }
 
@@ -56,20 +76,23 @@ function formatMs(ms: number) {
   return ms < 10 ? `${Number(ms.toFixed(1))} ms` : `${Math.round(ms)} ms`
 }
 
-type Row = { metric: Metric; ran: TraceStep | undefined; note?: string }
+type Row = FlowStep & { ran: TraceStep | undefined; note?: string }
 
-/** The table's rows: each possible step, with what happened to it. */
+/** The table's rows: each step the flow can take, with what happened to it. */
 function rowsOf(event: AuthEvent, trace: TraceStep[]): Row[] {
-  const possible = possibleSteps(event)
-  // Steps the list doesn't know yet still show, after the rest.
-  const metrics = [...possible, ...trace.map(({ metric }) => metric).filter((m) => !possible.includes(m))]
+  const flow = flowOf(event)
+  // Steps the flow doesn't list still show, after the rest.
+  const steps: FlowStep[] = [
+    ...flow,
+    ...trace.filter(({ metric }) => !flow.some((step) => step.metric === metric)).map(({ metric }) => ({ metric })),
+  ]
   const ranAt = (metric: Metric) => trace.find((step) => step.metric === metric)
-  const lastRan = metrics.findLastIndex((metric) => ranAt(metric))
-  return metrics.map((metric, index) => {
-    const ran = ranAt(metric)
-    if (ran) return { metric, ran }
-    const note = index < lastRan ? (SKIPPED[metric] ?? 'Skipped') : 'Not reached'
-    return { metric, ran, note }
+  const lastRan = steps.findLastIndex(({ metric }) => ranAt(metric))
+  return steps.map((step, index) => {
+    const ran = ranAt(step.metric)
+    if (ran) return { ...step, ran }
+    const note = index < lastRan ? (step.skipped ?? 'Skipped') : 'Not reached'
+    return { ...step, ran, note }
   })
 }
 
@@ -108,8 +131,10 @@ export function TraceDialog({
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ metric, ran, note }) => {
-              const { icon: Icon, title: stepTitle, detail } = STEPS[metric]
+            {rows.map(({ metric, title: ownTitle, detail: ownDetail, ran, note }) => {
+              const { icon: Icon } = STEPS[metric]
+              const stepTitle = ownTitle ?? STEPS[metric].title
+              const detail = ownDetail ?? STEPS[metric].detail
               return (
                 <tr key={metric} className={ran ? undefined : styles.missed}>
                   <th scope="row" className={styles.step}>

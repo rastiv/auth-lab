@@ -118,17 +118,45 @@ describe("live trace of a sign-in", () => {
       "pbkdf2",
       "session",
     ]);
-    expect(events.find(({ type }) => type === "account_created")?.trace).toBeNull();
   });
 
   it("leaves events of other requests without one", async () => {
-    // Sign-up is not traced yet: its event has no trace.
+    // Signing out is not traced: its event has no trace.
     await verifiedUser("plain@example.test", "203.0.113.26");
-    expect(await loggedTrace("plain@example.test", "account_created")).toBeNull();
+    const signIn = await call("/api/auth/sign-in/email", {
+      body: { email: "plain@example.test", password: PASSWORD },
+      ip: "203.0.113.26",
+    });
+    await call("/api/auth/sign-out", { body: {}, cookie: sessionCookieOf(signIn) });
+    expect(await loggedTrace("plain@example.test", "sign_out")).toBeNull();
   });
 
   it("is only sent by the traced endpoints", async () => {
     const session = await call("/api/auth/get-session");
     expect(session.headers.has("Server-Timing")).toBe(false);
+  });
+});
+
+describe("live trace of a sign-up", () => {
+  const signUp = (email: string, ip: string) =>
+    call("/api/auth/sign-up/email", { body: { name: "", email, password: PASSWORD }, ip });
+
+  it("looks the same for a new and a taken address", async () => {
+    const fresh = await signUp("fresh@example.test", "203.0.113.30");
+    const taken = await signUp("fresh@example.test", "203.0.113.31");
+
+    expect(fresh.status).toBe(200);
+    expect(taken.status).toBe(200);
+    const names = (response: Response) => stepsOf(response).map(([name]) => name);
+    // Saving the new account is never reported: only a new address has it.
+    expect(names(fresh)).toEqual(["rate-limit", "turnstile", "user", "hibp", "pbkdf2"]);
+    expect(names(taken)).toEqual(names(fresh));
+    expect(stepsOf(taken)).toContainEqual(["user", null]);
+  });
+
+  it("is kept with the account_created event", async () => {
+    const response = await signUp("kept@example.test", "203.0.113.32");
+    const logged = await loggedTrace("kept@example.test", "account_created");
+    expect(logged).toEqual(stepsOf(response).map(([metric, ms]) => ({ metric, ms })));
   });
 });
