@@ -4,7 +4,7 @@ All notable changes to https://auth.rastiv.dev are documented here. Versions fol
 [Semantic Versioning](https://semver.org/): patch = fixes, minor = new features or screens,
 major = a change that breaks existing accounts or sign-in flows.
 
-## Unreleased
+## 1.2.2
 
 - The password check in a trace no longer shows "<1 ms". Cloudflare Workers stop the clock while code only computes
   (a guard against timing attacks), so PBKDF2 always read about 0 ms in production. Server-Timing now reports the
