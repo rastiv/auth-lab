@@ -10,6 +10,7 @@ major = a change that breaks existing accounts or sign-in flows.
   (a guard against timing attacks), so PBKDF2 always read about 0 ms in production. Server-Timing now reports the
   step without a time, and the table in "Recent activity" shows "CPU", with a tooltip giving the cost measured
   separately (about 15 ms of CPU per 100,000 rounds). Older events show "CPU" too.
+- The trace table's times are a little smaller (13px instead of 14px), and "hidden" and "CPU" are no longer in italics.
 
 ## 1.2.1
 
