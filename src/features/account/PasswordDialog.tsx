@@ -11,7 +11,6 @@ import { authClient } from '@/lib/auth-client'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { useWatchedForm } from '@/ui/face/useWatchedForm'
-import { WatchingFace } from '@/ui/face/WatchingFace'
 import { PasswordField } from '@/ui/TextField'
 import styles from './Dialogs.module.css'
 
@@ -136,9 +135,8 @@ export function PasswordDialog({
 
   return (
     <Dialog label={text.heading} onClose={onClose}>
-      <div className={styles.screen} {...watched.screenProps}>
+      <div className={styles.screen}>
         <header className={styles.header}>
-          <WatchingFace {...watched.faceProps} />
           <h2 className={styles.heading}>{done ? text.doneHeading : text.heading}</h2>
           <p className={styles.lead}>{done ? text.doneLead : text.lead}</p>
         </header>

@@ -4,6 +4,18 @@ All notable changes to https://auth.rastiv.dev are documented here. Versions fol
 [Semantic Versioning](https://semver.org/): patch = fixes, minor = new features or screens,
 major = a change that breaks existing accounts or sign-in flows.
 
+## Unreleased
+
+- The password check in a trace no longer shows "<1 ms". Cloudflare Workers stop the clock while code only computes
+  (a guard against timing attacks), so PBKDF2 always read about 0 ms in production. Server-Timing now reports the
+  step without a time, and the table in "Recent activity" shows "CPU", with a tooltip giving the cost measured
+  separately (about 15 ms of CPU per 100,000 rounds). Older events show "CPU" too.
+- The trace table's times are a little smaller (13px instead of 14px), and "hidden" and "CPU" are no longer in italics.
+- The face is only on the sign-in screens now: the account page's dialogs (password, turning two-factor
+  authentication on or off, backup codes) no longer have one, so it stays special.
+- Dialogs: a heading that wraps has tighter lines and keeps clear of the close button, which is a little smaller
+  (32px instead of 36px).
+
 ## 1.2.1
 
 - Fix: 1.2.0 could not be deployed. When a Worker is uploaded, Cloudflare runs its global scope without bindings, and

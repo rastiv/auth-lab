@@ -81,7 +81,8 @@ describe("live trace of a sign-in", () => {
     expect(signIn.status).toBe(200);
     const steps = Object.fromEntries(stepsOf(signIn));
     expect(Object.keys(steps)).toEqual(["rate-limit", "turnstile", "user", "pbkdf2", "session"]);
-    expect(steps.pbkdf2).toBeGreaterThan(0);
+    // Workers stop the clock during CPU work: in production it would always read 0 ms.
+    expect(steps.pbkdf2).toBeNull();
   });
 
   it("stops at the rate limit", async () => {

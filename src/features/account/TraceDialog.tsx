@@ -212,7 +212,12 @@ function formatMs(ms: number) {
   return ms < 10 ? `${Number(ms.toFixed(1))} ms` : `${Math.round(ms)} ms`
 }
 
-type Row = FlowStep & { ran: TraceStep | undefined; note?: string }
+/** Why PBKDF2 shows no time (worker/trace.ts). */
+const CPU_NOTE =
+  'Pure CPU work: Cloudflare Workers stop the clock while code only computes (a guard against ' +
+  'timing attacks), so it can’t be timed here. Measured separately: about 15 ms of CPU per 100,000 rounds.'
+
+type Row = FlowStep &{ ran: TraceStep | undefined; note?: string }
 
 /** The table's rows: each step the flow can take, with what happened to it. */
 function rowsOf(event: AuthEvent, trace: TraceStep[]): Row[] {
@@ -283,6 +288,11 @@ export function TraceDialog({
                   <td className={styles.time}>
                     {!ran ? (
                       ''
+                    ) : metric === 'pbkdf2' ? (
+                      // Older events still hold the 0 ms the stopped clock gave.
+                      <span className={styles.hidden} title={CPU_NOTE}>
+                        CPU
+                      </span>
                     ) : ran.ms !== null ? (
                       formatMs(ran.ms)
                     ) : metric === 'user' ? (

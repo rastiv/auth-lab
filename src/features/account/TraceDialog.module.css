@@ -64,10 +64,15 @@
   color: var(--color-text-muted);
 }
 
+/* A little smaller than the step's title, so the numbers don't shout. */
+.table tbody .time {
+  font-size: 0.8125rem;
+}
+
+/* No number: "hidden" or "CPU", muted and plain, with a tooltip. */
 .hidden {
   color: var(--color-text-muted);
   font-weight: normal;
-  font-style: italic;
 }
 
 /* A step that never ran: faint, so the ones that did stand out. */
