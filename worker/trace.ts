@@ -13,13 +13,18 @@ import type { Metric, TraceStep } from "../shared/trace";
 //   hashes the password for an unknown email too).
 // - Only steps whose cost doesn't depend on the account get a duration. A
 //   user lookup is reported without one; there is no total either.
+//
+// PBKDF2 gets no duration either, for another reason: Workers stop the clock
+// during pure CPU work (a guard against Spectre-style timing attacks), so in
+// production it always read 0 ms. Its cost is measured separately: about
+// 15 ms of CPU per 100,000 rounds (CLAUDE.md, "Password hashing").
 
 /** Shown in DevTools next to each step. No commas or semicolons: they separate entries and fields. */
 const DESCRIPTIONS: Record<Metric, string> = {
   "rate-limit": "Rate limit (D1)",
   turnstile: "Bot check (Turnstile)",
   user: "User lookup in D1 (time not shown)",
-  pbkdf2: "PBKDF2 (CPU)",
+  pbkdf2: "PBKDF2 (CPU work: Workers stop the clock)",
   hibp: "Breach check (Have I Been Pwned)",
   session: "New session (D1)",
   "two-factor": "Two-factor code needed",
@@ -29,11 +34,10 @@ const DESCRIPTIONS: Record<Metric, string> = {
   "provider-profile": "Profile and email (GitHub)",
 };
 
-/** These cost the same for every account; the rest are reported without a time. */
+/** These cost the same for every account and wait on I/O, so the clock runs; the rest get no time. */
 const TIMED = new Set<Metric>([
   "rate-limit",
   "turnstile",
-  "pbkdf2",
   "hibp",
   "session",
   "token",

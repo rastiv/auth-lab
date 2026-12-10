@@ -37,6 +37,7 @@ The endpoints in `TRACED_PATHS` (`worker/trace.ts`) answer with a standard `Serv
 - Each endpoint lists the steps it may report; any other work is left out.
 - The same steps whether or not the account exists, tested both ways in `worker/trace.test.ts`.
 - Times only for steps whose cost doesn't depend on the account (the user lookup has none; there is no total).
+- No time for PBKDF2 either: Workers stop the clock during pure CPU work, so production read 0 ms (decided 2026-12-10). The table shows "CPU" with a tooltip giving the separately measured cost.
 
 A new traced endpoint needs its path and steps in `TRACED_PATHS`, a flow in `flowOf` in `TraceDialog.tsx`, and a test. Tests fake outside services with `fakeOutside()`, under the trace's fetch wrapper, so traces include them.
 
