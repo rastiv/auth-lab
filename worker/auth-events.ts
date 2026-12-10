@@ -175,7 +175,10 @@ export const authEvents = () =>
 
             const twoFactorMethod = TWO_FACTOR_METHODS[path];
             if (twoFactorMethod) {
-              const challenge = await twoFactorChallenge(ctx);
+              // The session decides, as in Better-Auth's verifyTwoFactor: a
+              // signed-in user is setting up, even with a sign-in to some
+              // account still on hold in the browser (its cookie lasts 10 min).
+              const challenge = sessionUserId ? undefined : await twoFactorChallenge(ctx);
               if (challenge && failed) {
                 // A wrong code means the password was right: worth knowing.
                 const userId = challengeUserId(ctx, challenge);

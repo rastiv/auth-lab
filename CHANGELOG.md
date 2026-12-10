@@ -13,6 +13,11 @@ major = a change that breaks existing accounts or sign-in flows.
 - The trace table's times are a little smaller (13px instead of 14px), and "hidden" and "CPU" are no longer in italics.
 - The face is only on the sign-in screens now: the account page's dialogs (password, turning two-factor
   authentication on or off, backup codes) no longer have one, so it stays special.
+- Fix: turning on an authenticator app could be logged as a sign-in ("Signed in with password + authenticator app",
+  its trace showing "Sign-in on hold: Skipped") when the browser still held another sign-in waiting for its code
+  (that cookie lasts 10 minutes). It could also send a new-device alert, and a wrong code put a "wrong code" event
+  in the log of the account on hold. Now the session decides, as in Better-Auth itself: a signed-in user is
+  setting up.
 - Dialogs: a heading that wraps has tighter lines and keeps clear of the close button, which is a little smaller
   (32px instead of 36px).
 
