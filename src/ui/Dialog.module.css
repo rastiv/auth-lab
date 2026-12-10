@@ -42,6 +42,13 @@
   right: 0.625rem;
   width: 2rem;
   height: 2rem;
+  /* The browser's own button padding (1px 6px) would squeeze the icon's room. */
+  padding: 0;
+}
+
+/* A block, so no text baseline or line-height can nudge it off centre. */
+.card .close svg {
+  display: block;
 }
 
 @media (prefers-reduced-motion: reduce) {
