@@ -34,10 +34,14 @@
   }
 }
 
-.close {
+/* Smaller than other icon buttons, tucked into the corner, away from the
+   heading. Two classes: it must win over .iconButton's size. */
+.card .close {
   position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
+  top: 0.625rem;
+  right: 0.625rem;
+  width: 2rem;
+  height: 2rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

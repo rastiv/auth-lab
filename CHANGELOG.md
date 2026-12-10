@@ -13,6 +13,8 @@ major = a change that breaks existing accounts or sign-in flows.
 - The trace table's times are a little smaller (13px instead of 14px), and "hidden" and "CPU" are no longer in italics.
 - The face is only on the sign-in screens now: the account page's dialogs (password, turning two-factor
   authentication on or off, backup codes) no longer have one, so it stays special.
+- Dialogs: a heading that wraps has tighter lines and keeps clear of the close button, which is a little smaller
+  (32px instead of 36px).
 
 ## 1.2.1
 

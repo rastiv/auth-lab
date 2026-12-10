@@ -65,7 +65,7 @@ export function Dialog({
           onClick={onClose}
           aria-label="Close"
         >
-          <X size={18} aria-hidden />
+          <X size={16} aria-hidden />
         </button>
       </div>
     </dialog>
