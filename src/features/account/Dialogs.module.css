@@ -1,5 +1,6 @@
 /* The same layout as the signed-out screens (auth/AuthScreen.module.css):
-   face, heading, a line under it, the form, one wide button. */
+   heading, a line under it, the form, one wide button (no face: only the
+   signed-out screens have one). */
 .screen {
   display: flex;
   flex-direction: column;

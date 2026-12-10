@@ -11,6 +11,8 @@ major = a change that breaks existing accounts or sign-in flows.
   step without a time, and the table in "Recent activity" shows "CPU", with a tooltip giving the cost measured
   separately (about 15 ms of CPU per 100,000 rounds). Older events show "CPU" too.
 - The trace table's times are a little smaller (13px instead of 14px), and "hidden" and "CPU" are no longer in italics.
+- The face is only on the sign-in screens now: the account page's dialogs (password, turning two-factor
+  authentication on or off, backup codes) no longer have one, so it stays special.
 
 ## 1.2.1
 

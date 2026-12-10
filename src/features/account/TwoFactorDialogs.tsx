@@ -6,7 +6,6 @@ import { Button } from '@/ui/Button'
 import { CodeField } from '@/ui/CodeField'
 import { Dialog } from '@/ui/Dialog'
 import { useWatchedForm } from '@/ui/face/useWatchedForm'
-import { WatchingFace } from '@/ui/face/WatchingFace'
 import { PasswordField } from '@/ui/TextField'
 import styles from './Dialogs.module.css'
 
@@ -25,24 +24,14 @@ function messageOf(error: { code?: string; status?: number }) {
 
 const keepEmail = () => {}
 
-type Watched = ReturnType<typeof useWatchedForm>
-
-/** Face, heading and a line under it, then the step's content: like the sign-in screens. */
-function Step({
-  watched,
-  heading,
-  lead,
-  children,
-}: {
-  watched: Watched
-  heading: string
-  lead: ReactNode
-  children: ReactNode
-}) {
+/**
+ * Heading and a line under it, then the step's content. No face: it belongs
+ * to the sign-in screens, and on every dialog too it would lose its charm.
+ */
+function Step({ heading, lead, children }: { heading: string; lead: ReactNode; children: ReactNode }) {
   return (
-    <div className={styles.screen} {...watched.screenProps}>
+    <div className={styles.screen}>
       <header className={styles.header}>
-        <WatchingFace {...watched.faceProps} />
         <h2 className={styles.heading}>{heading}</h2>
         <p className={styles.lead}>{lead}</p>
       </header>
@@ -129,7 +118,6 @@ export function TurnOnTwoFactorDialog({ email, onClose }: { email: string; onClo
   if (step === 'choose') {
     content = (
       <Step
-        watched={watched}
         heading="Turn on two-factor authentication"
         lead="After your password, signing in will also ask for a code."
       >
@@ -192,7 +180,6 @@ export function TurnOnTwoFactorDialog({ email, onClose }: { email: string; onClo
   } else if (step === 'scan' && setup) {
     content = (
       <Step
-        watched={watched}
         heading="Scan the QR code"
         lead="In your authenticator app, add an account and scan this. No app yet? Google Authenticator, 2FAS and Bitwarden Authenticator are free."
       >
@@ -227,7 +214,6 @@ export function TurnOnTwoFactorDialog({ email, onClose }: { email: string; onClo
   } else if (step === 'codes' && setup) {
     content = (
       <Step
-        watched={watched}
         heading="Save your backup codes"
         lead="Two-factor authentication is on. If you lose your phone, each code signs you in once. They won't be shown again."
       >
@@ -237,7 +223,6 @@ export function TurnOnTwoFactorDialog({ email, onClose }: { email: string; onClo
   } else {
     content = (
       <Step
-        watched={watched}
         heading="Two-factor authentication is on"
         lead={
           <>
@@ -288,7 +273,6 @@ export function TurnOffTwoFactorDialog({ email, onClose }: { email: string; onCl
   return (
     <Dialog label="Turn off two-factor authentication" onClose={onClose}>
       <Step
-        watched={watched}
         heading="Turn off two-factor authentication"
         lead="Signing in will ask only for your password. Your backup codes stop working."
       >
