@@ -283,6 +283,42 @@ describe("live trace of a two-factor sign-in", () => {
     expect(names(confirm)).toEqual(["rate-limit", "user", "code", "session"]);
   });
 
+  it("tells turning the app on from a sign-in, with another sign-in on hold in the browser", async () => {
+    // A sign-in left waiting for its code keeps its cookie for 10 minutes,
+    // e.g. when you sign in to another account with a magic link instead.
+    await withAuthenticatorApp("held@example.test", "203.0.113.60");
+    const held = await pendingSignIn("held@example.test", "203.0.113.61");
+
+    const email = "setup-held@example.test";
+    const ip = "203.0.113.62";
+    await verifiedUser(email, ip);
+    const signIn = await call("/api/auth/sign-in/email", { body: { email, password: PASSWORD }, ip });
+    const cookie = `${sessionCookieOf(signIn)}; ${held}`;
+    const enable = await call("/api/auth/two-factor/enable", { body: { password: PASSWORD }, cookie, ip });
+    const { totpURI } = (await enable.json()) as { totpURI: string };
+    const secret = new URL(totpURI).searchParams.get("secret") ?? "";
+
+    const wrong = await call("/api/auth/two-factor/verify-totp", { body: { code: "000000" }, cookie, ip });
+    expect(wrong.status).toBe(401);
+    const right = await call("/api/auth/two-factor/verify-totp", {
+      body: { code: await totpCode(secret) },
+      cookie,
+      ip,
+    });
+    expect(right.status).toBe(200);
+
+    // The session decides, as in Better-Auth: a signed-in user is setting up.
+    expect(names(right)).toEqual(["rate-limit", "user", "code", "session"]);
+    expect(await loggedTrace(email, "two_factor_enabled", "app")).toEqual(asLogged(right));
+    // Neither a sign-in here nor the wrong code on the account on hold.
+    const events = await env.DB.prepare(
+      "select type, method from auth_event join user on user.id = auth_event.user_id where user.email in (?, ?) and type in ('sign_in', 'two_factor_failed') and method like '%app'",
+    )
+      .bind(email, "held@example.test")
+      .all();
+    expect(events.results).toEqual([]);
+  });
+
   it("leaves the pending sign-in out of a password sign-in's trace", async () => {
     const email = "hold@example.test";
     await withAuthenticatorApp(email, "203.0.113.49");
